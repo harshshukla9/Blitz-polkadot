@@ -332,12 +332,12 @@ export function GamePage() {
   const { wallets } = useWallets();
   const externalWallet = wallets.find((w) => w.walletClientType !== 'privy');
   const connectedAddress = (address ?? (externalWallet?.address as Address | undefined) ?? null) as Address | null;
-  const isWrongNetwork = !!connectedAddress && chainId !== baseSepolia.id;
   const [tab, setTab] = useState<Tab>('game');
   const [betAmount, setBetAmount] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [showDeposit, setShowDeposit] = useState(false);
   const [showWithdraw, setShowWithdraw] = useState(false);
+  const [showDisconnectModal, setShowDisconnectModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [depositPending, setDepositPending] = useState(false);
@@ -362,6 +362,7 @@ export function GamePage() {
   const [tvl, setTvl] = useState<number>(0);
   const [userStats, setUserStats] = useState<UserStats | null>(null);
   const [lastResult, setLastResult] = useState<ShareResult | null>(null);
+  const [providerChainId, setProviderChainId] = useState<number | null>(null);
 
   const HISTORY_PAGE_SIZE = 20;
   const { context, actions } = useFrame();
@@ -381,6 +382,8 @@ export function GamePage() {
 
   const { writeContractAsync } = useWriteContract();
   const { data: walletClient } = useWalletClient();
+  const currentChainId = chainId ?? walletClient?.chain?.id ?? providerChainId ?? null;
+  const isWrongNetwork = !!connectedAddress && currentChainId != null && currentChainId !== baseSepolia.id;
 
   const { data: contractBalanceWei } = useReadContract({
     address: contractAddress as `0x${string}`,
@@ -411,6 +414,34 @@ export function GamePage() {
   useEffect(() => {
     if (connectedAddress) { fetchBalance(connectedAddress); fetchHistory(connectedAddress); }
   }, [connectedAddress, fetchBalance, fetchHistory]);
+
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    const syncProviderChain = async () => {
+      try {
+        const provider = await externalWallet?.getEthereumProvider?.();
+        if (!provider) {
+          setProviderChainId(null);
+          return;
+        }
+        const chainHex = await provider.request({ method: 'eth_chainId' }) as string;
+        setProviderChainId(parseInt(chainHex, 16));
+        const onChainChanged = (...args: unknown[]) => {
+          const next = args[0];
+          if (typeof next === 'string') setProviderChainId(parseInt(next, 16));
+        };
+        provider.on?.('chainChanged', onChainChanged as (...args: unknown[]) => void);
+        cleanup = () => provider.removeListener?.('chainChanged', onChainChanged as (...args: unknown[]) => void);
+      } catch {
+        setProviderChainId(null);
+      }
+    };
+
+    syncProviderChain();
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [externalWallet, connectedAddress]);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -666,27 +697,54 @@ export function GamePage() {
   };
 
   const handleWithdraw = async () => {
-    if (!connectedAddress) {
-      showToast('Connect wallet first');
-      return;
-    }
+    if (!address) return;
     const amount = Number(withdrawAmount);
-    if (!(amount > 0)) {
-      showToast('Enter valid amount');
-      return;
-    }
-    if (amount > maxWithdraw) {
-      showToast(`Max withdraw is ${maxWithdraw.toFixed(6)} ETH`);
-      return;
-    }
-
+    if (!(amount > 0)) { showToast('Enter valid amount'); return; }
+    if (balance < amount) { showToast('Insufficient balance'); return; }
     setWithdrawPending(true);
     try {
-      await handleWithdrawFromModal(connectedAddress, parseEther(amount.toString()));
-      setWithdrawAmount('');
-      showToast(`Withdrawal confirmed: ${amount.toFixed(6)} ETH`);
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Withdrawal failed');
+      const res = await fetch('/api/balance/withdraw-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address, amount }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Withdrawal request failed');
+        setWithdrawPending(false);
+        return;
+      }
+      const { amount: amt, nonce, signature } = data;
+      const hash = await writeContractAsync({
+        address: contractAddress as `0x${string}`,
+        abi: contractABI,
+        functionName: 'claimWithdrawal',
+        args: [parseEther(String(amt)), BigInt(nonce), signature as `0x${string}`],
+      });
+      showToast('Withdrawal tx sent');
+      await new Promise(r => setTimeout(r, 3000));
+      const confirmRes = await fetch('/api/balance/withdraw-confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address, txHash: hash, amount: amt, nonce }),
+      });
+      const confirmData = await confirmRes.json();
+      if (confirmRes.ok && confirmData.status === 'confirmed') {
+        showToast(`Withdrew ${amt} ETH`);
+        fetchBalance(address);
+        setShowWithdraw(false);
+        setWithdrawAmount('');
+        setProfileStats((prev) => prev ? {
+          ...prev,
+          withdrawals: [...prev.withdrawals, { amount: amt, nonce, txHash: hash, status: 'confirmed', createdAt: new Date().toISOString() }],
+          totalWithdrawn: prev.totalWithdrawn + amt,
+        } : null);
+      } else if (confirmData.status === 'failed') {
+        showToast('Withdrawal tx failed');
+      }
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : '';
+      showToast(msg.includes('rejected') || msg.includes('denied') ? 'Tx rejected' : 'Withdraw failed');
     } finally {
       setWithdrawPending(false);
     }
@@ -697,6 +755,7 @@ export function GamePage() {
     try {
       if (switchChain) {
         await switchChain({ chainId: baseSepolia.id });
+        setProviderChainId(baseSepolia.id);
         return;
       }
     } catch {}
@@ -709,6 +768,7 @@ export function GamePage() {
           method: 'wallet_switchEthereumChain',
           params: [{ chainId: `0x${baseSepolia.id.toString(16)}` }],
         });
+        setProviderChainId(baseSepolia.id);
       } catch (err: unknown) {
         const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: number }).code : undefined;
         if (code === 4902) {
@@ -722,6 +782,7 @@ export function GamePage() {
               blockExplorerUrls: ['https://sepolia-explorer.base.org'],
             }],
           });
+          setProviderChainId(baseSepolia.id);
           return;
         }
         throw err;
@@ -743,18 +804,26 @@ export function GamePage() {
       <header className="shrink-0 bg-[#0000ff] border-b-4 border-black px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-extrabold text-white text-sm sm:text-base tracking-tight uppercase">TradeBlitz</h1>
         <div className="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 sm:shrink-0">
-          {connectedAddress && (
+          <span
+            className={`inline-flex items-center gap-1.5 px-2 py-1 border-2 border-black text-[9px] font-extrabold uppercase ${
+              !connectedAddress
+                ? 'bg-white text-[#991b1b]'
+                : isWrongNetwork
+                  ? 'bg-white text-black'
+                  : 'bg-[#dcfce7] text-[#166534]'
+            }`}
+          >
             <span
-              className={`inline-flex items-center gap-1.5 px-2 py-1 border-2 border-black text-[9px] font-extrabold uppercase ${
-                isWrongNetwork ? 'bg-white text-black' : 'bg-[#dcfce7] text-[#166534]'
+              className={`w-2 h-2 rounded-full ${
+                !connectedAddress ? 'bg-[#dc2626]' : isWrongNetwork ? 'bg-black' : 'bg-[#16a34a]'
               }`}
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${isWrongNetwork ? 'bg-black' : 'bg-[#16a34a]'}`}
-              />
-              {isWrongNetwork ? 'Wrong Network' : 'Live on Base Sepolia'}
-            </span>
-          )}
+            />
+            {!connectedAddress
+              ? 'Wallet Disconnected'
+              : isWrongNetwork
+                ? 'Wrong Network'
+                : 'Connected: Base Sepolia'}
+          </span>
           {actions && (
             <>
               <ShareToFarcaster type="app" data={{}} variant="icon" size="sm" className="sm:hidden !p-1.5 bg-white" />
@@ -762,7 +831,7 @@ export function GamePage() {
             </>
           )}
           {connectedAddress ? (
-            <button type="button" onClick={() => { disconnect(); logout(); }}
+            <button type="button" onClick={() => setShowDisconnectModal(true)}
               className="neo-btn bg-white text-black text-[10px] font-bold px-2.5 py-1">
               {short(connectedAddress)}
             </button>
@@ -957,6 +1026,40 @@ export function GamePage() {
             >
               {withdrawPending ? 'CONFIRMING...' : `WITHDRAW ${withdrawAmount || '0'} ETH`}
             </button>
+          </div>
+        </div>
+      )}
+
+      {showDisconnectModal && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => setShowDisconnectModal(false)}
+        >
+          <div className="neo-card bg-white border-2 border-black w-full max-w-xs p-4 space-y-3" onClick={e => e.stopPropagation()}>
+            <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Disconnect Wallet</h2>
+            <p className="text-[11px] text-gray-700 font-bold">
+              Connected as <span className="text-black">{connectedAddress ? short(connectedAddress) : ''}</span>
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowDisconnectModal(false)}
+                className="neo-btn flex-1 bg-white text-black text-[11px] font-extrabold py-2"
+              >
+                CANCEL
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  disconnect();
+                  logout();
+                  setShowDisconnectModal(false);
+                }}
+                className="neo-btn flex-1 bg-[#0000ff] text-white text-[11px] font-extrabold py-2"
+              >
+                DISCONNECT
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -13,7 +13,10 @@ export function WalletActions() {
   const { wallets } = useWallets()
   const externalWallet = wallets.find((w) => w.walletClientType !== 'privy')
   const connectedAddress = address ?? externalWallet?.address ?? null
-  const isWrongNetwork = !!connectedAddress && chainId !== baseSepolia.id
+  const [providerChainId, setProviderChainId] = useState<number | null>(null)
+  const [showDisconnectModal, setShowDisconnectModal] = useState(false)
+  const currentChainId = chainId ?? providerChainId ?? null
+  const isWrongNetwork = !!connectedAddress && currentChainId != null && currentChainId !== baseSepolia.id
 
   const shortenAddress = (addr?: string) =>
     addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : ''
@@ -24,10 +27,38 @@ export function WalletActions() {
     setMounted(true)
   }, [])
 
+  useEffect(() => {
+    let cleanup: (() => void) | undefined
+    const syncProviderChain = async () => {
+      try {
+        const provider = await externalWallet?.getEthereumProvider?.()
+        if (!provider) {
+          setProviderChainId(null)
+          return
+        }
+        const chainHex = await provider.request({ method: 'eth_chainId' }) as string
+        setProviderChainId(parseInt(chainHex, 16))
+        const onChainChanged = (...args: unknown[]) => {
+          const next = args[0]
+          if (typeof next === 'string') setProviderChainId(parseInt(next, 16))
+        }
+        provider.on?.('chainChanged', onChainChanged as (...args: unknown[]) => void)
+        cleanup = () => provider.removeListener?.('chainChanged', onChainChanged as (...args: unknown[]) => void)
+      } catch {
+        setProviderChainId(null)
+      }
+    }
+    syncProviderChain()
+    return () => {
+      if (cleanup) cleanup()
+    }
+  }, [externalWallet, connectedAddress])
+
   const handleSwitchNetwork = async () => {
     try {
       if (switchChain) {
         await switchChain({ chainId: baseSepolia.id })
+        setProviderChainId(baseSepolia.id)
         return
       }
     } catch {}
@@ -40,6 +71,7 @@ export function WalletActions() {
           method: 'wallet_switchEthereumChain',
           params: [{ chainId: `0x${baseSepolia.id.toString(16)}` }],
         })
+        setProviderChainId(baseSepolia.id)
       } catch (err: unknown) {
         const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: number }).code : undefined
         if (code === 4902) {
@@ -53,6 +85,7 @@ export function WalletActions() {
               blockExplorerUrls: ['https://sepolia-explorer.base.org'],
             }],
           })
+          setProviderChainId(baseSepolia.id)
         }
       }
     } catch {}
@@ -94,10 +127,7 @@ export function WalletActions() {
           <button
             type="button"
             className="bg-red-500 hover:bg-red-600 text-white w-full rounded-lg p-2 text-sm font-medium active:scale-95 transition"
-            onClick={() => {
-              disconnect()
-              logout()
-            }}
+            onClick={() => setShowDisconnectModal(true)}
           >
             Disconnect Wallet
           </button>
@@ -112,6 +142,34 @@ export function WalletActions() {
             </button>
           )}
         </div>
+        {showDisconnectModal && (
+          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setShowDisconnectModal(false)}>
+            <div className="w-full max-w-xs bg-white border-2 border-black rounded-lg shadow-[4px_4px_0px_#000] p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-sm font-extrabold text-[#0000ff] uppercase">Disconnect Wallet</h3>
+              <p className="text-xs text-black font-semibold">Do you want to disconnect this wallet?</p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="flex-1 bg-white border-2 border-black text-black rounded-lg p-2 text-sm font-bold"
+                  onClick={() => setShowDisconnectModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="flex-1 bg-[#0000ff] border-2 border-black text-white rounded-lg p-2 text-sm font-bold"
+                  onClick={() => {
+                    disconnect()
+                    logout()
+                    setShowDisconnectModal(false)
+                  }}
+                >
+                  Disconnect
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -119,6 +177,10 @@ export function WalletActions() {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-bold text-center text-white">Quizmania</h1>
+      <div className="w-full flex items-center justify-center gap-2 border-2 border-black rounded-md px-2 py-1 text-xs font-bold uppercase bg-white text-[#991b1b]">
+        <span className="w-2 h-2 rounded-full bg-[#dc2626]" />
+        Wallet Disconnected
+      </div>
       <button
         type="button"
         className="bg-white text-black w-full rounded-lg p-2 text-sm font-medium active:scale-95 transition"

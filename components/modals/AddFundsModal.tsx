@@ -7,20 +7,20 @@ import { toast } from 'react-toastify'
 interface AddFundsModalProps {
   isOpen: boolean
   onClose: () => void
-  embeddedAddress: Address | null
+  walletAddress: Address | null
 }
 
-export function AddFundsModal({ isOpen, onClose, embeddedAddress }: AddFundsModalProps) {
+export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalProps) {
   const [activeTab, setActiveTab] = useState<'transfer' | 'receive'>('transfer')
   const [copied, setCopied] = useState(false)
 
-  if (!isOpen || !embeddedAddress) return null
+  if (!isOpen || !walletAddress) return null
 
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=256x256&data=${encodeURIComponent(embeddedAddress)}`
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=256x256&data=${encodeURIComponent(walletAddress)}`
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(embeddedAddress)
+      await navigator.clipboard.writeText(walletAddress)
       setCopied(true)
       toast.success('Wallet address copied')
       setTimeout(() => setCopied(false), 2000)
@@ -78,7 +78,7 @@ export function AddFundsModal({ isOpen, onClose, embeddedAddress }: AddFundsModa
                   <p className="text-xs text-gray-600 mb-2">Your wallet address</p>
                   <div className="flex items-center justify-between gap-3">
                     <code className="text-sm text-black font-mono break-all flex-1">
-                      {embeddedAddress}
+                      {walletAddress}
                     </code>
                     <button
                       onClick={handleCopy}
@@ -108,7 +108,7 @@ export function AddFundsModal({ isOpen, onClose, embeddedAddress }: AddFundsModa
                 <div className="bg-[#f8faff] border-2 border-black rounded-md p-3">
                   <div className="flex items-center justify-between gap-2">
                     <code className="text-xs text-black font-mono break-all flex-1">
-                      {embeddedAddress}
+                      {walletAddress}
                     </code>
                     <button
                       onClick={handleCopy}

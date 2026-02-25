@@ -7,7 +7,7 @@ import { toast } from 'react-toastify'
 interface WithdrawModalProps {
   isOpen: boolean
   onClose: () => void
-  embeddedAddress: Address | null
+  walletAddress: Address | null
   currentBalance: bigint
   onWithdraw: (toAddress: Address, amount: bigint) => Promise<void>
 }
@@ -15,7 +15,7 @@ interface WithdrawModalProps {
 export function WithdrawModal({
   isOpen,
   onClose,
-  embeddedAddress,
+  walletAddress,
   currentBalance,
   onWithdraw,
 }: WithdrawModalProps) {
@@ -24,7 +24,7 @@ export function WithdrawModal({
   const [isLoading, setIsLoading] = useState(false)
   const [success, setSuccess] = useState(false)
 
-  if (!isOpen || !embeddedAddress) return null
+  if (!isOpen || !walletAddress) return null
 
   const balanceInETH = parseFloat(formatEther(currentBalance))
   const amountNum = parseFloat(amount || '0')
