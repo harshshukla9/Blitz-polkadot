@@ -11,30 +11,6 @@ const client = createPublicClient({
   transport: http('https://sepolia.base.org'),
 });
 
-function deriveNonceFromUser(withdrawals: { nonce: number }[] | undefined): bigint {
-  if (!withdrawals || withdrawals.length === 0) return BigInt(0);
-  const maxNonce = withdrawals.reduce((max, w) => (w.nonce > max ? w.nonce : max), -1);
-  return BigInt(maxNonce + 1);
-}
-
-async function readUserNonce(address: `0x${string}`): Promise<bigint | null> {
-  const checks: Array<'getUserNonce' | 'userNonce' | 'nonces'> = ['getUserNonce', 'userNonce', 'nonces'];
-  for (const fn of checks) {
-    try {
-      const nonce = await client.readContract({
-        address: contractAddress as `0x${string}`,
-        abi: contractABI,
-        functionName: fn,
-        args: [address],
-      }) as bigint;
-      return nonce;
-    } catch {
-      // Try next method name.
-    }
-  }
-  return null;
-}
-
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -66,16 +42,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 });
     }
 
-    const contractCode = await client.getCode({ address: getAddress(contractAddress) });
-    if (!contractCode || contractCode === '0x') {
-      return NextResponse.json(
-        { error: `No contract bytecode found at ${contractAddress} on Base Sepolia.` },
-        { status: 500 }
-      );
-    }
-
-    const onchainNonce = await readUserNonce(getAddress(address));
-    const nonceBigInt = onchainNonce ?? deriveNonceFromUser(user.withdrawals);
+    // Read nonce directly from Blitz contract on Base Sepolia
+    const nonceBigInt = await client.readContract({
+      address: contractAddress as `0x${string}`,
+      abi: contractABI,
+      functionName: 'getUserNonce',
+      args: [getAddress(address)],
+    }) as bigint;
     const nonce = Number(nonceBigInt);
 
     // Must match frontend: parseEther(String(amt)) — same wei the contract will receive

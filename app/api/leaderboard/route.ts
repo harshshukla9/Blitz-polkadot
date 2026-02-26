@@ -7,36 +7,49 @@ export async function GET() {
   try {
     await connectDB();
 
-    const leaders = await Trade.aggregate([
-      { $match: { won: true } },
-      {
-        $group: {
-          _id: '$userAddress',
-          totalWinnings: { $sum: '$payout' },
-          wins: { $sum: 1 },
-          biggestWin: { $max: '$payout' },
-        },
-      },
-      { $sort: { totalWinnings: -1 } },
-      { $limit: 50 },
-    ]);
-
-    const allTrades = await Trade.aggregate([
+    // Global leaderboard: rank by total amount bet across all trades
+    const stats = await Trade.aggregate([
       {
         $group: {
           _id: '$userAddress',
           totalBetted: { $sum: '$amount' },
           totalBets: { $sum: 1 },
+          totalWinnings: {
+            $sum: {
+              $cond: [{ $eq: ['$won', true] }, '$payout', 0],
+            },
+          },
+          wins: {
+            $sum: {
+              $cond: [{ $eq: ['$won', true] }, 1, 0],
+            },
+          },
+          biggestWin: {
+            $max: {
+              $cond: [{ $eq: ['$won', true] }, '$payout', 0],
+            },
+          },
         },
       },
+      {
+        $addFields: {
+          losses: { $subtract: ['$totalBets', '$wins'] },
+          winRate: {
+            $cond: [
+              { $gt: ['$totalBets', 0] },
+              {
+                $multiply: [{ $divide: ['$wins', '$totalBets'] }, 100],
+              },
+              0,
+            ],
+          },
+        },
+      },
+      { $sort: { totalBetted: -1 } },
+      { $limit: 100 },
     ]);
 
-    const tradeMap = new Map<string, { totalBetted: number; totalBets: number }>();
-    for (const t of allTrades) {
-      tradeMap.set(t._id, { totalBetted: t.totalBetted, totalBets: t.totalBets });
-    }
-
-    const addresses = leaders.map((l) => l._id as string);
+    const addresses = stats.map((l) => l._id as string);
     const users = await User.find({ address: { $in: addresses } })
       .select('address pfpUrl displayName username totalDeposited deposits')
       .lean();
@@ -61,21 +74,24 @@ export async function GET() {
       })
     );
 
-    const board = leaders.map((l, i) => {
+    const board = stats.map((l, i) => {
       const addr = l._id as string;
-      const t = tradeMap.get(addr);
       const u = userMap.get(addr);
-      const totalBets = t?.totalBets ?? 0;
-      const winRate = totalBets > 0 ? (l.wins / totalBets) * 100 : 0;
+      const totalBets = (l.totalBets as number) ?? 0;
+      const wins = (l.wins as number) ?? 0;
+      const losses = (l.losses as number) ?? Math.max(totalBets - wins, 0);
+      const rawWinRate = (l.winRate as number) ?? (totalBets > 0 ? (wins / totalBets) * 100 : 0);
       return {
         rank: i + 1,
         address: addr,
         totalWinnings: l.totalWinnings as number,
-        wins: l.wins as number,
+        wins,
+        losses,
         totalBets,
-        totalBetted: t?.totalBetted ?? 0,
+        totalBetted: (l.totalBetted as number) ?? 0,
         biggestWin: l.biggestWin as number,
-        winRate: Math.round(winRate * 100) / 100,
+        winRate: Math.round(rawWinRate * 100) / 100,
+        prizeEligible: i < 10,
         totalDeposited: u?.totalDeposited ?? 0,
         pfpUrl: u?.pfpUrl ?? null,
         displayName: u?.displayName ?? null,

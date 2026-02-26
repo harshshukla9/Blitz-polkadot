@@ -93,6 +93,7 @@ interface Leader {
   address: string;
   totalWinnings: number;
   wins: number;
+  losses: number;
   totalBets: number;
   totalBetted: number;
   biggestWin: number;
@@ -101,6 +102,7 @@ interface Leader {
   pfpUrl: string | null;
   displayName: string | null;
   username: string | null;
+  prizeEligible?: boolean;
 }
 
 interface UserStats {
@@ -1163,11 +1165,14 @@ export function GamePage() {
           <div className="flex-1 overflow-y-auto bg-white px-3 py-3">
             <div className="w-full md:w-1/2 md:min-w-[520px] md:max-w-[720px] mx-auto">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="font-extrabold text-[#0000ff] text-base uppercase">Leaderboard</h2>
+                <h2 className="font-extrabold text-[#0000ff] text-base uppercase">Global Leaderboard</h2>
                 <span className="neo-badge bg-white text-[#0000ff] text-[11px] font-bold px-2 py-0.5">
-                  TOP WINNERS
+                  TOP VOLUME PLAYERS
                 </span>
               </div>
+              <p className="text-[11px] text-gray-600 font-bold mb-2">
+                Ranked by total amount bet. <span className="text-[#0000ff] font-extrabold">Top 10 players</span> share a $50 prize pot based on total volume bet.
+              </p>
 
               {loadingLeaders ? (
                 <div className="flex items-center justify-center py-10">
@@ -1190,6 +1195,7 @@ export function GamePage() {
                     else if (l.rank === 2) { rankBg = 'bg-[#C0C0C0]'; rankColor = 'text-black'; }
                     else if (l.rank === 3) { rankBg = 'bg-[#CD7F32]'; rankColor = 'text-black'; }
                     const name = l.displayName || l.username || short(l.address);
+                    const wlLabel = `${l.wins}/${l.losses} W/L`;
 
                     return (
                       <div key={l.address}
@@ -1202,14 +1208,21 @@ export function GamePage() {
                             <img src={l.pfpUrl} alt="" className="w-9 h-9 rounded-full border-2 border-black flex-shrink-0" />
                           )}
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-black text-[13px] font-extrabold truncate">{name}</span>
                               {isMe && <span className="neo-badge bg-[#0000ff] text-white text-[10px] font-bold px-1 py-0">YOU</span>}
+                              {l.prizeEligible && (
+                                <span className="neo-badge bg-[#0000ff] text-white text-[10px] font-bold px-1 py-0">
+                                  TOP 10 PRIZE
+                                </span>
+                              )}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                               <span className="text-gray-500 text-[11px] font-bold">Dep: {l.totalDeposited.toFixed(4)}</span>
                               <span className="text-gray-500 text-[11px] font-bold">Bet: {l.totalBetted.toFixed(4)}</span>
+                              <span className="text-gray-500 text-[11px] font-bold">Trades: {l.totalBets}</span>
                               <span className="text-[#0000ff] text-[11px] font-bold">{l.winRate.toFixed(0)}% win</span>
+                              <span className="text-[#0000ff] text-[11px] font-bold">{wlLabel}</span>
                               <span className="text-[#0000ff] text-[11px] font-bold">Best: {l.biggestWin.toFixed(4)}</span>
                             </div>
                           </div>

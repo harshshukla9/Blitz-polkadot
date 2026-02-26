@@ -1,4 +1,4 @@
-export const contractAddress = "0x99196a83C4a4f9A53E3301f5b4dEE7833De2140b" as const;
+export const contractAddress = "0x1cD6A3Ef386Cf89aaA82717BddEE1652Eaa76f4c" as const;
 /** Treasury = Blitz contract for deposits and withdrawals */
 export const TREASURY = contractAddress;
 export const BASE_SEPOLIA_CHAIN_ID = 84532;
@@ -425,4 +425,4 @@ export const contractABI = [
     "stateMutability": "payable",
     "type": "receive"
   }
-];;
+];
