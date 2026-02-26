@@ -340,6 +340,8 @@ export function GamePage() {
   const [showDeposit, setShowDeposit] = useState(false);
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
+  const [showMarketModal, setShowMarketModal] = useState(false);
+  const [showBetModal, setShowBetModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [depositPending, setDepositPending] = useState(false);
@@ -800,6 +802,13 @@ export function GamePage() {
     return () => clearTimeout(t);
   }, [lastResult]);
 
+  useEffect(() => {
+    if (tab !== 'game') {
+      setShowMarketModal(false);
+      setShowBetModal(false);
+    }
+  }, [tab]);
+
   return (
     <div className="w-full min-h-[100svh] h-[100svh] md:min-h-[100dvh] md:h-[100dvh] bg-[#ffffff] flex flex-col overflow-x-hidden overflow-y-hidden select-none">
       {/* ─── HEADER ─── */}
@@ -910,6 +919,62 @@ export function GamePage() {
       {toast && (
         <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-3 w-full max-w-[420px]">
           <div className="neo-btn bg-[#0000ff] text-white text-xs font-bold px-3 py-2 text-center truncate">{toast}</div>
+        </div>
+      )}
+
+      {showMarketModal && tab === 'game' && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => setShowMarketModal(false)}
+        >
+          <div className="neo-card bg-white border-2 border-black w-full max-w-sm p-3 space-y-2" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Select Market</h2>
+              <button
+                type="button"
+                onClick={() => setShowMarketModal(false)}
+                className="neo-btn bg-white text-black text-[10px] font-extrabold px-2 py-1"
+              >
+                CLOSE
+              </button>
+            </div>
+            <MarketSelector
+              assetCategory={assetCategory}
+              setAssetCategory={setAssetCategory}
+              market={market}
+              setMarket={setMarket}
+              visibleMarkets={visibleMarkets}
+            />
+          </div>
+        </div>
+      )}
+
+      {showBetModal && tab === 'game' && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => setShowBetModal(false)}
+        >
+          <div className="neo-card bg-white border-2 border-black w-full max-w-sm p-3 space-y-2" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Bet Amount</h2>
+              <button
+                type="button"
+                onClick={() => setShowBetModal(false)}
+                className="neo-btn bg-white text-black text-[10px] font-extrabold px-2 py-1"
+              >
+                CLOSE
+              </button>
+            </div>
+            <BetPanel
+              betAmount={betAmount}
+              setBetAmount={setBetAmount}
+              balance={balance}
+              isLoadingBalance={isLoadingBalance}
+              hasWallet={!!connectedAddress}
+              roundEth={roundEth}
+              openDeposit={() => setShowDeposit(true)}
+            />
+          </div>
         </div>
       )}
 
@@ -1073,52 +1138,14 @@ export function GamePage() {
         {tab === 'game' && (
           <div className="flex-1 min-h-0 flex flex-col md:flex-row">
             <div className="flex-1 min-h-0 flex flex-col md:basis-2/3 md:max-w-[66.6667%]">
-              <div className="md:hidden">
-                <MarketSelector
-                  assetCategory={assetCategory}
-                  setAssetCategory={setAssetCategory}
-                  market={market}
-                  setMarket={setMarket}
-                  visibleMarkets={visibleMarkets}
-                />
-              </div>
               <ChartArea
                 betAmount={betAmount}
                 userAddress={connectedAddress}
                 onToast={showToast}
                 onResult={(r: ShareResult) => setLastResult(r)}
               />
-              <div className="md:hidden">
-                <BetPanel
-                  betAmount={betAmount}
-                  setBetAmount={setBetAmount}
-                  balance={balance}
-                  isLoadingBalance={isLoadingBalance}
-                  hasWallet={!!connectedAddress}
-                  roundEth={roundEth}
-                  openDeposit={() => setShowDeposit(true)}
-                />
-              </div>
             </div>
             <aside className="hidden md:flex md:basis-1/3 md:max-w-[33.3333%] md:min-w-[280px] flex-col border-l-4 border-black bg-white p-2 gap-2">
-              <MarketSelector
-                assetCategory={assetCategory}
-                setAssetCategory={setAssetCategory}
-                market={market}
-                setMarket={setMarket}
-                visibleMarkets={visibleMarkets}
-              />
-              <div className="shrink-0">
-                <BetPanel
-                  betAmount={betAmount}
-                  setBetAmount={setBetAmount}
-                  balance={balance}
-                  isLoadingBalance={isLoadingBalance}
-                  hasWallet={!!connectedAddress}
-                  roundEth={roundEth}
-                  openDeposit={() => setShowDeposit(true)}
-                />
-              </div>
               <div className="flex-1 min-h-0 overflow-y-auto p-1">
                 <div className="bg-white border-2 border-black shadow-[3px_3px_0px_#000]">
                   <div className="px-2.5 py-2 border-b-2 border-black bg-[#0000ff]">
@@ -1439,6 +1466,26 @@ export function GamePage() {
       {/* ═══════════════ FLOATING TABS ═══════════════ */}
       <nav className="fixed left-1/2 -translate-x-1/2 bottom-4 z-40 max-w-[calc(100vw-16px)]">
         <div className="flex items-center gap-1.5 sm:gap-2 bg-white/95 border-2 border-black rounded-full px-2 py-2 shadow-[4px_4px_0px_#000] backdrop-blur">
+          {tab === 'game' && (
+            <>
+              <QuickActionBtn
+                active={showMarketModal}
+                label="MARKETS"
+                onClick={() => {
+                  setShowBetModal(false);
+                  setShowMarketModal((prev) => !prev);
+                }}
+              />
+              <QuickActionBtn
+                active={showBetModal}
+                label="BET"
+                onClick={() => {
+                  setShowMarketModal(false);
+                  setShowBetModal((prev) => !prev);
+                }}
+              />
+            </>
+          )}
           <TabBtn active={tab === 'game'} icon="🎮" onClick={() => setTab('game')} />
           <TabBtn active={tab === 'ranks'} icon="🏆" onClick={() => setTab('ranks')} />
           <TabBtn active={tab === 'history'} icon="📜" onClick={() => setTab('history')} />
@@ -1447,6 +1494,21 @@ export function GamePage() {
       </nav>
 
     </div>
+  );
+}
+
+function QuickActionBtn({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`h-11 px-3 rounded-full flex items-center justify-center border-2 border-black transition-all text-[10px] font-extrabold tracking-wide
+        ${active
+          ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+          : 'bg-white text-[#0000ff] hover:bg-[#0000ff]/10 active:bg-[#0000ff]/20'}`}
+    >
+      {label}
+    </button>
   );
 }
 
