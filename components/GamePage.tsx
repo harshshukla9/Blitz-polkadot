@@ -813,7 +813,7 @@ export function GamePage() {
     <div className="w-full min-h-[100svh] h-[100svh] md:min-h-[100dvh] md:h-[100dvh] bg-[#ffffff] flex flex-col overflow-x-hidden overflow-y-hidden select-none">
       {/* ─── HEADER ─── */}
       <header className="shrink-0 bg-[#0000ff] border-b-4 border-black px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-extrabold text-white text-sm sm:text-base tracking-tight uppercase">TradeBlitz</h1>
+        <h1 className="font-extrabold text-white text-sm sm:text-base tracking-tight uppercase">B-Pulse</h1>
         <div className="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 sm:shrink-0">
           <span
             className={`inline-flex items-center gap-1.5 px-2 py-1 border-2 border-black text-[9px] font-extrabold uppercase ${
@@ -1146,6 +1146,24 @@ export function GamePage() {
               />
             </div>
             <aside className="hidden md:flex md:basis-1/3 md:max-w-[33.3333%] md:min-w-[280px] flex-col border-l-4 border-black bg-white p-2 gap-2">
+              <MarketSelector
+                assetCategory={assetCategory}
+                setAssetCategory={setAssetCategory}
+                market={market}
+                setMarket={setMarket}
+                visibleMarkets={visibleMarkets}
+              />
+              <div className="shrink-0">
+                <BetPanel
+                  betAmount={betAmount}
+                  setBetAmount={setBetAmount}
+                  balance={balance}
+                  isLoadingBalance={isLoadingBalance}
+                  hasWallet={!!connectedAddress}
+                  roundEth={roundEth}
+                  openDeposit={() => setShowDeposit(true)}
+                />
+              </div>
               <div className="flex-1 min-h-0 overflow-y-auto p-1">
                 <div className="bg-white border-2 border-black shadow-[3px_3px_0px_#000]">
                   <div className="px-2.5 py-2 border-b-2 border-black bg-[#0000ff]">
@@ -1471,6 +1489,7 @@ export function GamePage() {
               <QuickActionBtn
                 active={showMarketModal}
                 label="MARKETS"
+                className="md:hidden"
                 onClick={() => {
                   setShowBetModal(false);
                   setShowMarketModal((prev) => !prev);
@@ -1479,6 +1498,7 @@ export function GamePage() {
               <QuickActionBtn
                 active={showBetModal}
                 label="BET"
+                className="md:hidden"
                 onClick={() => {
                   setShowMarketModal(false);
                   setShowBetModal((prev) => !prev);
@@ -1497,12 +1517,22 @@ export function GamePage() {
   );
 }
 
-function QuickActionBtn({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
+function QuickActionBtn({
+  active,
+  label,
+  onClick,
+  className = '',
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+  className?: string;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`h-11 px-3 rounded-full flex items-center justify-center border-2 border-black transition-all text-[10px] font-extrabold tracking-wide
+      className={`h-11 px-3 rounded-full flex items-center justify-center border-2 border-black transition-all text-[10px] font-extrabold tracking-wide ${className}
         ${active
           ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
           : 'bg-white text-[#0000ff] hover:bg-[#0000ff]/10 active:bg-[#0000ff]/20'}`}

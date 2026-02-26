@@ -12,15 +12,15 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  title: 'Base Sepolia Embedded Wallet Example',
+  title: 'B-Pulse',
   description:
-    'A Base Sepolia counter application template with Privy wallet login, deposit, withdraw, and on-chain counter actions.',
-  keywords: ['base sepolia', 'counter', 'template', 'privy', 'wagmi', 'viem', 'web3'],
-  authors: [{ name: 'Base Sepolia Embedded Wallet Example' }],
+    'B-Pulse is a box trading mini-app on Base Sepolia with wallet login, deposit, withdraw, and live market gameplay.',
+  keywords: ['b-pulse', 'base sepolia', 'box trading', 'privy', 'wagmi', 'viem', 'web3'],
+  authors: [{ name: 'B-Pulse' }],
   openGraph: {
-    title: 'Base Sepolia Embedded Wallet Example',
+    title: 'B-Pulse',
     description:
-      'Start from a production-ready Base Sepolia counter template with wallet UX and contract integration.',
+      'B-Pulse box trading mini-app on Base Sepolia.',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -28,15 +28,15 @@ export const metadata: Metadata = {
         url: '/icon.png',
         width: 512,
         height: 512,
-        alt: 'Base Sepolia Embedded Wallet Example',
+        alt: 'B-Pulse',
       },
     ],
   },
   twitter: {
     card: 'summary',
-    title: 'Base Sepolia Embedded Wallet Example',
+    title: 'B-Pulse',
     description:
-      'Base Sepolia counter template with wallet login, deposit/withdraw, and on-chain increment.',
+      'B-Pulse box trading mini-app on Base Sepolia.',
     images: ['/icon.png'],
   },
   robots: {

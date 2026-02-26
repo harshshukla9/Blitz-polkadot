@@ -6,10 +6,10 @@ const frame = {
   version: 'next',
   imageUrl: `${APP_URL}/images/feed.png`,
   button: {
-    title: 'Play Blitz',
+    title: 'Play B-Pulse',
     action: {
       type: 'launch_frame',
-      name: 'Blitz',
+      name: 'B-Pulse',
       url: APP_URL,
       splashImageUrl: `${APP_URL}/images/splash.png`,
       splashBackgroundColor: '#f7f7f7',
@@ -19,9 +19,9 @@ const frame = {
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: 'Blitz',
+    title: 'B-Pulse',
     openGraph: {
-      title: 'Blitz',
+      title: 'B-Pulse',
       description: 'Box trading mini-app on Base Sepolia',
     },
     other: {

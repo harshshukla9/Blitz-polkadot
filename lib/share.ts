@@ -41,21 +41,21 @@ export function shareProfilePayload(base: string, opts: {
   totalTrades: number;
 }) {
   return {
-    text: `My TradeBlitz stats: ${opts.winRate.toFixed(0)}% win rate, ${opts.totalTrades} trades. Box trading on Base Sepolia.`,
+    text: `My B-Pulse stats: ${opts.winRate.toFixed(0)}% win rate, ${opts.totalTrades} trades. Box trading on Base Sepolia.`,
     embeds: [appPageUrl(base)],
   };
 }
 
 export function shareWinPayload(base: string, opts: { amount: number; multiplier?: number; name?: string | null; img?: string | null }) {
   return {
-    text: `I won ${opts.amount.toFixed(4)} ETH on TradeBlitz! Box trading on Base Sepolia.`,
+    text: `I won ${opts.amount.toFixed(4)} ETH on B-Pulse! Box trading on Base Sepolia.`,
     embeds: [appPageUrl(base)],
   };
 }
 
 export function shareLossPayload(base: string, opts: { amount: number; name?: string | null; img?: string | null }) {
   return {
-    text: `Took an L on TradeBlitz — back for more. Box trading on Base Sepolia.`,
+    text: `Took an L on B-Pulse — back for more. Box trading on Base Sepolia.`,
     embeds: [appPageUrl(base)],
   };
 }

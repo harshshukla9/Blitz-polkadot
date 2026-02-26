@@ -46,29 +46,29 @@ function getBaseUrl(): string {
 function generateCastText(type: ShareType, data: ShareData): string {
   switch (type) {
     case 'app':
-      return `Box trading on Base Sepolia — tap boxes, win ETH. Try TradeBlitz! 🚀
+      return `Box trading on Base Sepolia — tap boxes, win ETH. Try B-Pulse! 🚀
 
-#TradeBlitz #BaseSepolia #Farcaster`;
+#BPulse #BaseSepolia #Farcaster`;
 
     case 'profile':
-      return `My TradeBlitz stats: ${(data.winRate ?? 0).toFixed(0)}% win rate, ${data.totalTrades ?? 0} trades. Box trading on Base Sepolia.
+      return `My B-Pulse stats: ${(data.winRate ?? 0).toFixed(0)}% win rate, ${data.totalTrades ?? 0} trades. Box trading on Base Sepolia.
 
-#TradeBlitz #BaseSepolia #Farcaster`;
+#BPulse #BaseSepolia #Farcaster`;
 
     case 'win':
-      return `I won ${(data.payout ?? data.amount ?? 0).toFixed(4)} ETH on TradeBlitz! Box trading on Base Sepolia. 🏆
+      return `I won ${(data.payout ?? data.amount ?? 0).toFixed(4)} ETH on B-Pulse! Box trading on Base Sepolia. 🏆
 
-#TradeBlitz #BaseSepolia #Farcaster`;
+#BPulse #BaseSepolia #Farcaster`;
 
     case 'loss':
-      return `Took an L on TradeBlitz — back for more. Box trading on Base Sepolia. 📉
+      return `Took an L on B-Pulse — back for more. Box trading on Base Sepolia. 📉
 
-#TradeBlitz #BaseSepolia #Farcaster`;
+#BPulse #BaseSepolia #Farcaster`;
 
     default:
-      return `Box trading on Base Sepolia. Try TradeBlitz!
+      return `Box trading on Base Sepolia. Try B-Pulse!
 
-#TradeBlitz #BaseSepolia`;
+#BPulse #BaseSepolia`;
   }
 }
 
@@ -332,7 +332,7 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
 
   const getTypeTitle = () => {
     switch (type) {
-      case 'app': return 'Share TradeBlitz';
+      case 'app': return 'Share B-Pulse';
       case 'profile': return 'Share your stats';
       case 'win': return 'Share your win!';
       case 'loss': return 'Share';
@@ -431,7 +431,7 @@ export function ShareCard({
   subtitle?: string;
 }) {
   const defaultTitles: Record<ShareType, string> = {
-    app: 'Share TradeBlitz',
+    app: 'Share B-Pulse',
     profile: 'Share your stats',
     win: 'Share your win!',
     loss: 'Share',
