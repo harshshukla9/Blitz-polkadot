@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 export type Market = 'eth' | 'btc' | 'sol' | 'bnb' | 'arb' | 'silver' | 'gold' | 'palladium' | 'platinum';
 
-const BLOCK_MS = 30 * 1000; // 30s per block
+const BLOCK_MS = 15 * 1000; // 15s per block (matches BoxChart grid)
 const MAX_HISTORY = 200;
 
 export interface BoxBet {

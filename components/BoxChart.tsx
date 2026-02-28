@@ -6,7 +6,7 @@ import { useGameStore } from '@/lib/store/gameStore';
 import type { Market } from '@/lib/store/gameStore';
 import { playWinSound, playLoseSound, playSelectSound } from '@/lib/sounds';
 
-const BLOCK_MS = 30 * 1000;
+const BLOCK_MS = 15 * 1000;
 
 interface Cell {
   id: string;
@@ -100,36 +100,57 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
   const placeBoxBet = useGameStore((s) => s.placeBoxBet);
   const fetchBalance = useGameStore((s) => s.fetchBalance);
 
-  const [cellBets, setCellBets] = useState<Map<string, CellBetLocal>>(new Map());
   const [betResults, setBetResults] = useState<BetResult[]>([]);
-  const [priceReady, setPriceReady] = useState(false);
-  const [scaleAnchorPrice, setScaleAnchorPrice] = useState(DEFAULT_PRICE[market]);
-  const scaleAnchorRef = useRef({ block: -1, market: market as string, hadRealPrice: false });
+
+  type AnchorState = { market: Market; block: number; ready: boolean; price: number };
+  const [anchor, setAnchor] = useState<AnchorState>(() => ({
+    market,
+    block: -1,
+    ready: false,
+    price: DEFAULT_PRICE[market],
+  }));
 
   const currentBlock = Math.floor(now / BLOCK_MS);
-  const prevMarketRef = useRef(market);
 
-  useEffect(() => {
-    const marketChanged = market !== prevMarketRef.current;
-    prevMarketRef.current = market;
+  const cellBets = useMemo(() => {
+    const m = new Map<string, CellBetLocal>();
+    activeBets
+      .filter((b) => b.status === 'active' && b.cellId)
+      .forEach((b) => {
+        m.set(b.cellId, {
+          cellId: b.cellId,
+          betId: b.betId,
+          amount: b.amount,
+          multiplier: b.multiplier,
+        });
+      });
+    return m;
+  }, [activeBets]);
 
-    if (marketChanged) {
-      setPriceReady(false);
-      setScaleAnchorPrice(DEFAULT_PRICE[market]);
-      scaleAnchorRef.current = { block: -1, market: market as string, hadRealPrice: false };
-      return;
-    }
+  if (anchor.market !== market) {
+    setAnchor({
+      market,
+      block: -1,
+      ready: false,
+      price: DEFAULT_PRICE[market],
+    });
+  } else if (!anchor.ready && currentPrice > 0) {
+    setAnchor({
+      market,
+      block: currentBlock,
+      ready: true,
+      price: currentPrice,
+    });
+  } else if (anchor.ready && currentBlock > anchor.block && currentPrice > 0) {
+    setAnchor((prev) => ({
+      ...prev,
+      block: currentBlock,
+      price: currentPrice,
+    }));
+  }
 
-    if (currentPrice > 0 && !priceReady) {
-      setScaleAnchorPrice(currentPrice);
-      scaleAnchorRef.current = { block: currentBlock, market: market as string, hadRealPrice: true };
-      setPriceReady(true);
-    } else if (priceReady && currentBlock !== scaleAnchorRef.current.block) {
-      const livePrice = currentPrice > 0 ? currentPrice : DEFAULT_PRICE[market];
-      scaleAnchorRef.current = { block: currentBlock, market: market as string, hadRealPrice: currentPrice > 0 };
-      setScaleAnchorPrice(livePrice);
-    }
-  }, [currentBlock, market, currentPrice, priceReady]);
+  const priceReady = anchor.market === market && anchor.ready;
+  const scaleAnchorPrice = anchor.market === market ? anchor.price : DEFAULT_PRICE[market];
 
   useEffect(() => {
     let raf: number;
@@ -146,21 +167,14 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
   }, []);
 
   useEffect(() => {
-    if (betResults.length === 0) return;
-    const t = setTimeout(() => {
-      setBetResults((p) => p.filter((r) => Date.now() - r.timestamp < 2500));
+    const t = setInterval(() => {
+      setBetResults((p) => {
+        const next = p.filter((r) => Date.now() - r.timestamp < 2500);
+        return next.length === p.length ? p : next;
+      });
     }, 200);
-    return () => clearTimeout(t);
-  }, [betResults, now]);
-
-  useEffect(() => {
-    const boxBets = activeBets.filter((b) => b.status === 'active' && b.cellId);
-    const m = new Map<string, CellBetLocal>();
-    boxBets.forEach((b) => {
-      m.set(b.cellId, { cellId: b.cellId, betId: b.betId, amount: b.amount, multiplier: b.multiplier });
-    });
-    setCellBets(m);
-  }, [activeBets]);
+    return () => clearInterval(t);
+  }, []);
 
   const TOP_BAR_HEIGHT = 28;
   const chartHeight = Math.max(0, height - TOP_BAR_HEIGHT);
@@ -171,7 +185,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
   const axisWidth = isMobile ? 48 : 56;
   const chartWidth = width - axisWidth;
   const tipX = axisWidth + chartWidth * 0.35;
-  const numRows = isMobile ? 6 : 8;
+  const numRows = isMobile ? 5 : 7;
   const baselinePrice = scaleAnchorPrice;
   const priceDecimals = PRICE_DECIMALS[market];
   const priceFmtOpts = { minimumFractionDigits: priceDecimals, maximumFractionDigits: priceDecimals };
@@ -237,7 +251,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
       }
     }
     return out;
-  }, [scales, now, currentPrice, scaleAnchorPrice, width, tipX, numRows, gridInterval, pixelsPerSecond]);
+  }, [scales, chartHeight, now, currentPrice, scaleAnchorPrice, width, tipX, numRows, gridInterval, pixelsPerSecond]);
 
   useEffect(() => {
     if (!scales || cellBets.size === 0) return;
@@ -246,23 +260,25 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
       const bet = cellBets.get(cell.id);
       if (!bet) return;
 
-      const isCrossing = cell.status === 'active' || cell.status === 'won' || cell.status === 'lost';
-      if (!isCrossing) return;
+      const shouldResolve = cell.status === 'won' || cell.status === 'lost';
+      if (!shouldResolve) return;
 
-      const won = currentPrice > 0 && currentPrice <= cell.priceTop && currentPrice >= cell.priceBottom;
+      const won = cell.status === 'won';
       const payout = won ? bet.amount * bet.multiplier : 0;
 
-      setCellBets((prev) => {
-        const m = new Map(prev);
-        m.delete(cell.id);
-        return m;
-      });
-
-      setBetResults((prev) => [...prev, {
-        id: `r-${bet.betId}`,
-        won, amount: bet.amount, payout, multiplier: bet.multiplier,
-        timestamp: Date.now(), x: cell.x, y: cell.y,
-      }]);
+      setBetResults((prev) => [
+        ...prev,
+        {
+          id: `r-${bet.betId}`,
+          won,
+          amount: bet.amount,
+          payout,
+          multiplier: bet.multiplier,
+          timestamp: Date.now(),
+          x: cell.x,
+          y: cell.y,
+        },
+      ]);
 
       if (userAddress) {
         if (won) {
@@ -270,16 +286,26 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ userAddress, winAmount: payout, betId: bet.betId }),
-          }).catch(() => {});
+          })
+            .then(() => fetchBalance(userAddress))
+            .catch(() => {});
+        } else {
+          fetchBalance(userAddress);
         }
         fetch('/api/trades/save', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            betId: bet.betId, userAddress, amount: bet.amount,
-            multiplier: bet.multiplier, cellId: cell.id,
-            priceTop: cell.priceTop, priceBottom: cell.priceBottom,
-            roundTimestamp: cell.roundTimestamp, won, payout,
+            betId: bet.betId,
+            userAddress,
+            amount: bet.amount,
+            multiplier: bet.multiplier,
+            cellId: cell.id,
+            priceTop: cell.priceTop,
+            priceBottom: cell.priceBottom,
+            roundTimestamp: cell.roundTimestamp,
+            won,
+            payout,
             endPrice: currentPrice,
           }),
         }).catch(() => {});
@@ -290,12 +316,13 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
       }));
 
       useGameStore.getState().addToHistory({
-        betId: bet.betId, amount: bet.amount, multiplier: bet.multiplier,
-        won, payout, createdAt: Date.now(),
+        betId: bet.betId,
+        amount: bet.amount,
+        multiplier: bet.multiplier,
+        won,
+        payout,
+        createdAt: Date.now(),
       });
-      if (userAddress) {
-        fetchBalance(userAddress);
-      }
 
       if (won) playWinSound();
       else playLoseSound();
@@ -368,7 +395,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
     <div className="relative w-full h-full overflow-hidden bg-white flex flex-col">
       {/* Top: market price bar */}
       <div className="shrink-0 flex items-center justify-center gap-2 py-1.5 px-2 border-b-2 border-black/30 bg-white z-30">
-        <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">{MARKET_LABEL[market]}</span>
+        <span className="text-[9px] font-bold text-gray-700 uppercase tracking-wider">{MARKET_LABEL[market]}</span>
         <span className="text-sm font-extrabold text-[#0000ff] tabular-nums">
           ${dp.toLocaleString(undefined, priceFmtOpts)}
         </span>
@@ -404,7 +431,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
         style={{ width: scales?.axisWidth ?? 56 }}
       >
         <div className="px-1.5 py-1 border-b border-black/30">
-          <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Price</span>
+          <span className="text-[9px] font-bold text-gray-800 uppercase tracking-wider">Price</span>
         </div>
         <div className="absolute left-0 right-0 top-0 bottom-0 pt-1.5 pb-10">
           {yAxisTicks.map((t) => (
@@ -416,7 +443,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
               {t.isBase && (
                 <span className="text-[8px] font-bold text-white bg-[#0000ff] px-1 rounded mr-0.5">BASE</span>
               )}
-              <span className={`text-[10px] font-bold tabular-nums ${t.isBase ? 'text-[#0000ff]' : 'text-gray-500'}`}>
+              <span className={`text-[10px] font-bold tabular-nums ${t.isBase ? 'text-[#0000ff]' : 'text-gray-800'}`}>
                 ${t.price.toLocaleString(undefined, priceFmtOpts)}
               </span>
             </div>
@@ -522,7 +549,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
             }}
           >
             <span
-              className="absolute left-0 right-0 top-0 text-[9px] font-bold tabular-nums leading-none truncate text-center text-gray-300 pointer-events-none bg-black/30 px-0.5"
+              className="absolute left-0 right-0 top-0 text-[9px] font-bold tabular-nums leading-none truncate text-center text-gray-700 pointer-events-none bg-black/20 px-0.5"
               style={{ lineHeight: 1.2 }}
               title={`$${cell.priceTop.toFixed(priceDecimals)}`}
             >
@@ -553,7 +580,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
               )}
             </button>
             <span
-              className="absolute left-0 right-0 bottom-0 text-[9px] font-bold tabular-nums leading-none truncate text-center text-gray-300 pointer-events-none bg-black/30 px-0.5"
+              className="absolute left-0 right-0 bottom-0 text-[9px] font-bold tabular-nums leading-none truncate text-center text-gray-700 pointer-events-none bg-black/20 px-0.5"
               style={{ lineHeight: 1.2 }}
               title={`$${cell.priceBottom.toFixed(priceDecimals)}`}
             >
