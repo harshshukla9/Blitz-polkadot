@@ -596,9 +596,14 @@ export function GamePage() {
       .finally(() => setHistoryLoading(false));
   }, [tab, connectedAddress, historyPage]);
 
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3000);
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    toastTimeoutRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimeoutRef.current = null;
+    }, 3000);
   }, []);
 
   const handleWithdrawFromModal = async (toAddress: Address, amountWei: bigint) => {
@@ -803,11 +808,17 @@ export function GamePage() {
   }, [lastResult]);
 
   useEffect(() => {
-    if (tab !== 'game') {
-      setShowMarketModal(false);
-      setShowBetModal(false);
-    }
-  }, [tab]);
+    if (!lastResult || !context?.user?.fid) return;
+    const title = lastResult.won ? 'You won!' : 'Trade closed';
+    const body = lastResult.won
+      ? `+${lastResult.payout.toFixed(4)} ETH (${lastResult.multiplier.toFixed(1)}x)`
+      : `Lost ${lastResult.amount.toFixed(4)} ETH`;
+    fetch('/api/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fid: context.user.fid, title, body }),
+    }).catch(() => {});
+  }, [lastResult, context?.user?.fid]);
 
   return (
     <div className="w-full min-h-[100svh] h-[100svh] md:min-h-[100dvh] md:h-[100dvh] bg-[#ffffff] flex flex-col overflow-x-hidden overflow-y-hidden select-none">
@@ -898,27 +909,37 @@ export function GamePage() {
         </div>
       )}
 
-      {/* ─── ACTIVE BETS ─── */}
+      {/* ─── ACTIVE BETS (Hylo-style compact bar) ─── */}
       {tab === 'game' && activeBets.length > 0 && (
-        <div className="shrink-0 bg-white border-b-4 border-black px-4 py-1 flex items-center justify-center">
-          <span className="font-bold text-[#0000ff] text-[11px] uppercase tracking-wide animate-pulse">
+        <div className="shrink-0 bg-[#B9E3F9] border-b-4 border-black px-4 py-1 flex items-center justify-center">
+          <span className="font-bold text-black text-[11px] uppercase tracking-wide animate-pulse">
             {activeBets.length} ACTIVE BET{activeBets.length > 1 ? 'S' : ''} — WAITING
           </span>
         </div>
       )}
 
-      {/* ─── ERROR ─── */}
+      {/* ─── ERROR (Hylo-style with dismiss) ─── */}
       {error && (
-        <div className="shrink-0 bg-white border-b-4 border-black px-4 py-1.5 flex items-center justify-between">
-          <span className="text-[#0000ff] text-[11px] font-bold">{error}</span>
-          <button type="button" onClick={clearError} className="text-[#0000ff] font-extrabold text-sm">✕</button>
+        <div className="shrink-0 bg-[#FF8EE4] border-b-4 border-black px-4 py-1.5 flex items-center justify-between">
+          <span className="text-black text-[11px] font-bold">{error}</span>
+          <button
+            type="button"
+            onClick={clearError}
+            className="text-black font-extrabold text-sm flex items-center justify-center p-1 w-6 h-6"
+            title="Close error"
+            aria-label="Close error"
+          >
+            ✕
+          </button>
         </div>
       )}
 
-      {/* ─── TOAST ─── */}
+      {/* ─── TOAST (short notification, Hylo-style) ─── */}
       {toast && (
         <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-3 w-full max-w-[420px]">
-          <div className="neo-btn bg-[#0000ff] text-white text-xs font-bold px-3 py-2 text-center truncate">{toast}</div>
+          <div className="neo-btn bg-[#0E091C] text-white text-xs font-bold px-4 py-2 text-center truncate shadow-[2px_2px_0px_#000] border-2 border-black">
+            {toast}
+          </div>
         </div>
       )}
 
