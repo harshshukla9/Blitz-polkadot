@@ -1395,7 +1395,7 @@ export function GamePage() {
                   </div>
                 ) : profileLoading ? (
                   <div className="flex justify-center py-10">
-                    <span className="neo-btn bg-[#0000ff] text-white text-xs font-bold px-4 py-2 animate-pulse pointer-events-none">LOADING...</span>
+                    <span className="neo-btn bg-[#0000ff] text-white text-xs font-bold px-4 py-2 animate-pulse pointer-events-none">LOADING PULSE...</span>
                   </div>
                 ) : (
                   <>
