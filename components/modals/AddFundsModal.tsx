@@ -129,7 +129,7 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
 
           <div className="mt-6 pt-4 border-t border-black/20">
             <p className="text-xs text-gray-600 text-center">
-              Protected by <span className="text-[#0000ff] font-semibold">Privy</span>
+              Protected by <span className="text-[#0000ff] font-semibold">Reown</span>
             </p>
           </div>
         </div>

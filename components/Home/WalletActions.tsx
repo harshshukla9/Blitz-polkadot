@@ -1,22 +1,18 @@
 'use client'
 
 import { useAccount, useDisconnect, useSwitchChain } from 'wagmi'
-import { usePrivy, useWallets } from '@privy-io/react-auth'
+import { useAppKit } from '@reown/appkit/react'
 import { useState, useEffect } from 'react'
 import { baseSepolia } from '@/config/chains'
 
 export function WalletActions() {
   const { address, chainId } = useAccount()
   const { disconnect } = useDisconnect()
-  const { switchChain, isPending: isSwitchingChain } = useSwitchChain()
-  const { login, logout, ready: privyReady, authenticated } = usePrivy()
-  const { wallets } = useWallets()
-  const externalWallet = wallets.find((w) => w.walletClientType !== 'privy')
-  const connectedAddress = address ?? externalWallet?.address ?? null
-  const [providerChainId, setProviderChainId] = useState<number | null>(null)
+  const { open } = useAppKit()
+  const { switchChainAsync, isPending: isSwitchingChain } = useSwitchChain()
+  const connectedAddress = address ?? null
   const [showDisconnectModal, setShowDisconnectModal] = useState(false)
-  const currentChainId = chainId ?? providerChainId ?? null
-  const isWrongNetwork = !!connectedAddress && currentChainId != null && currentChainId !== baseSepolia.id
+  const isWrongNetwork = !!connectedAddress && chainId != null && chainId !== baseSepolia.id
 
   const shortenAddress = (addr?: string) =>
     addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : ''
@@ -27,68 +23,38 @@ export function WalletActions() {
     setMounted(true)
   }, [])
 
-  useEffect(() => {
-    let cleanup: (() => void) | undefined
-    const syncProviderChain = async () => {
-      try {
-        const provider = await externalWallet?.getEthereumProvider?.()
-        if (!provider) {
-          setProviderChainId(null)
-          return
-        }
-        const chainHex = await provider.request({ method: 'eth_chainId' }) as string
-        setProviderChainId(parseInt(chainHex, 16))
-        const onChainChanged = (...args: unknown[]) => {
-          const next = args[0]
-          if (typeof next === 'string') setProviderChainId(parseInt(next, 16))
-        }
-        provider.on?.('chainChanged', onChainChanged as (...args: unknown[]) => void)
-        cleanup = () => provider.removeListener?.('chainChanged', onChainChanged as (...args: unknown[]) => void)
-      } catch {
-        setProviderChainId(null)
-      }
-    }
-    syncProviderChain()
-    return () => {
-      if (cleanup) cleanup()
-    }
-  }, [externalWallet, connectedAddress])
-
   const handleSwitchNetwork = async () => {
     try {
-      if (switchChain) {
-        await switchChain({ chainId: baseSepolia.id })
-        setProviderChainId(baseSepolia.id)
-        return
-      }
+      await switchChainAsync({ chainId: baseSepolia.id })
+      return
     } catch {}
 
+    const provider = (window as Window & {
+      ethereum?: { request: (args: { method: string; params?: unknown[] }) => Promise<unknown> }
+    }).ethereum
+
+    if (!provider) return
+
     try {
-      const provider = await externalWallet?.getEthereumProvider?.()
-      if (!provider) return
-      try {
+      await provider.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: `0x${baseSepolia.id.toString(16)}` }],
+      })
+    } catch (err: unknown) {
+      const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: number }).code : undefined
+      if (code === 4902) {
         await provider.request({
-          method: 'wallet_switchEthereumChain',
-          params: [{ chainId: `0x${baseSepolia.id.toString(16)}` }],
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId: `0x${baseSepolia.id.toString(16)}`,
+            chainName: 'Base Sepolia',
+            nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+            rpcUrls: ['https://sepolia.base.org'],
+            blockExplorerUrls: ['https://sepolia-explorer.base.org'],
+          }],
         })
-        setProviderChainId(baseSepolia.id)
-      } catch (err: unknown) {
-        const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: number }).code : undefined
-        if (code === 4902) {
-          await provider.request({
-            method: 'wallet_addEthereumChain',
-            params: [{
-              chainId: `0x${baseSepolia.id.toString(16)}`,
-              chainName: 'Base Sepolia',
-              nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-              rpcUrls: ['https://sepolia.base.org'],
-              blockExplorerUrls: ['https://sepolia-explorer.base.org'],
-            }],
-          })
-          setProviderChainId(baseSepolia.id)
-        }
       }
-    } catch {}
+    }
   }
 
   if (!mounted) {
@@ -160,7 +126,6 @@ export function WalletActions() {
                   className="flex-1 bg-[#0000ff] border-2 border-black text-white rounded-lg p-2 text-sm font-bold"
                   onClick={() => {
                     disconnect()
-                    logout()
                     setShowDisconnectModal(false)
                   }}
                 >
@@ -184,10 +149,9 @@ export function WalletActions() {
       <button
         type="button"
         className="bg-white text-black w-full rounded-lg p-2 text-sm font-medium active:scale-95 transition"
-        disabled={!privyReady || authenticated}
-        onClick={() => login()}
+        onClick={() => open({ view: 'Connect' })}
       >
-        {!privyReady ? 'Loading...' : authenticated ? 'Restoring...' : 'Connect Wallet'}
+        Connect Wallet
       </button>
     </div>
   )

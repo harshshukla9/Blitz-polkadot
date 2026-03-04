@@ -1,12 +1,12 @@
 'use client'
 
 import { FrameProvider } from '@/components/farcaster-provider'
-import { Providers as PrivyProviders } from '@/components/providers/PrivyProvider'
+import { Providers as AppKitProviders } from '@/components/providers/AppKitProvider'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <PrivyProviders>
+    <AppKitProviders>
       <FrameProvider>{children}</FrameProvider>
-    </PrivyProviders>
+    </AppKitProviders>
   )
 }

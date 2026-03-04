@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: 'B-Pulse',
   description:
     'B-Pulse is a box trading mini-app on Base Sepolia with wallet login, deposit, withdraw, and live market gameplay.',
-  keywords: ['b-pulse', 'base sepolia', 'box trading', 'privy', 'wagmi', 'viem', 'web3'],
+  keywords: ['b-pulse', 'base sepolia', 'box trading', 'reown', 'wagmi', 'viem', 'web3'],
   authors: [{ name: 'B-Pulse' }],
   openGraph: {
     title: 'B-Pulse',

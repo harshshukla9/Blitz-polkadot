@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useAccount, useDisconnect, useWriteContract, useReadContract, useSwitchChain, useWalletClient } from 'wagmi';
 import { parseEther, formatEther, type Address } from 'viem';
-import { usePrivy, useWallets } from '@privy-io/react-auth';
+import { useAppKit } from '@reown/appkit/react';
 import { useGameStore } from '@/lib/store/gameStore';
 import type { Market } from '@/lib/store/gameStore';
 import { fetchPrice } from '@/lib/price';
@@ -329,11 +329,9 @@ function MarketSelector({
 export function GamePage() {
   const { address, chainId } = useAccount();
   const { disconnect } = useDisconnect();
-  const { switchChain, isPending: isSwitchingChain } = useSwitchChain();
-  const { login, logout, ready: privyReady, authenticated } = usePrivy();
-  const { wallets } = useWallets();
-  const externalWallet = wallets.find((w) => w.walletClientType !== 'privy');
-  const connectedAddress = (address ?? (externalWallet?.address as Address | undefined) ?? null) as Address | null;
+  const { open } = useAppKit();
+  const { switchChainAsync, isPending: isSwitchingChain } = useSwitchChain();
+  const connectedAddress = (address ?? null) as Address | null;
   const [tab, setTab] = useState<Tab>('game');
   const [betAmount, setBetAmount] = useState('');
   const [toast, setToast] = useState<string | null>(null);
@@ -366,7 +364,6 @@ export function GamePage() {
   const [tvl, setTvl] = useState<number>(0);
   const [userStats, setUserStats] = useState<UserStats | null>(null);
   const [lastResult, setLastResult] = useState<ShareResult | null>(null);
-  const [providerChainId, setProviderChainId] = useState<number | null>(null);
 
   const HISTORY_PAGE_SIZE = 20;
   const { context, actions } = useFrame();
@@ -386,7 +383,7 @@ export function GamePage() {
 
   const { writeContractAsync } = useWriteContract();
   const { data: walletClient } = useWalletClient();
-  const currentChainId = chainId ?? walletClient?.chain?.id ?? providerChainId ?? null;
+  const currentChainId = chainId ?? walletClient?.chain?.id ?? null;
   const isWrongNetwork = !!connectedAddress && currentChainId != null && currentChainId !== baseSepolia.id;
 
   const { data: contractBalanceWei } = useReadContract({
@@ -418,34 +415,6 @@ export function GamePage() {
   useEffect(() => {
     if (connectedAddress) { fetchBalance(connectedAddress); fetchHistory(connectedAddress); }
   }, [connectedAddress, fetchBalance, fetchHistory]);
-
-  useEffect(() => {
-    let cleanup: (() => void) | undefined;
-    const syncProviderChain = async () => {
-      try {
-        const provider = await externalWallet?.getEthereumProvider?.();
-        if (!provider) {
-          setProviderChainId(null);
-          return;
-        }
-        const chainHex = await provider.request({ method: 'eth_chainId' }) as string;
-        setProviderChainId(parseInt(chainHex, 16));
-        const onChainChanged = (...args: unknown[]) => {
-          const next = args[0];
-          if (typeof next === 'string') setProviderChainId(parseInt(next, 16));
-        };
-        provider.on?.('chainChanged', onChainChanged as (...args: unknown[]) => void);
-        cleanup = () => provider.removeListener?.('chainChanged', onChainChanged as (...args: unknown[]) => void);
-      } catch {
-        setProviderChainId(null);
-      }
-    };
-
-    syncProviderChain();
-    return () => {
-      if (cleanup) cleanup();
-    };
-  }, [externalWallet, connectedAddress]);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -762,22 +731,20 @@ export function GamePage() {
   const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
   const handleSwitchNetwork = async () => {
     try {
-      if (switchChain) {
-        await switchChain({ chainId: baseSepolia.id });
-        setProviderChainId(baseSepolia.id);
-        return;
-      }
+      await switchChainAsync({ chainId: baseSepolia.id });
+      return;
     } catch {}
 
     try {
-      const provider = await externalWallet?.getEthereumProvider?.();
+      const provider = (window as Window & {
+        ethereum?: { request: (args: { method: string; params?: unknown[] }) => Promise<unknown> }
+      }).ethereum;
       if (!provider) throw new Error('No wallet provider');
       try {
         await provider.request({
           method: 'wallet_switchEthereumChain',
           params: [{ chainId: `0x${baseSepolia.id.toString(16)}` }],
         });
-        setProviderChainId(baseSepolia.id);
       } catch (err: unknown) {
         const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: number }).code : undefined;
         if (code === 4902) {
@@ -791,7 +758,6 @@ export function GamePage() {
               blockExplorerUrls: ['https://sepolia-explorer.base.org'],
             }],
           });
-          setProviderChainId(baseSepolia.id);
           return;
         }
         throw err;
@@ -860,11 +826,10 @@ export function GamePage() {
           ) : (
             <button
               type="button"
-              onClick={() => login()}
-              disabled={!privyReady || authenticated}
-              className="neo-btn bg-[#0000ff] text-white text-[11px] font-bold px-4 py-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+              onClick={() => open({ view: 'Connect' })}
+              className="neo-btn bg-[#0000ff] text-white text-[11px] font-bold px-4 py-1.5"
             >
-              {!privyReady ? 'LOADING...' : authenticated ? 'RESTORING...' : 'CONNECT'}
+              CONNECT
             </button>
           )}
           {isWrongNetwork && (
@@ -1140,7 +1105,6 @@ export function GamePage() {
                 type="button"
                 onClick={() => {
                   disconnect();
-                  logout();
                   setShowDisconnectModal(false);
                 }}
                 className="neo-btn flex-1 bg-[#0000ff] text-white text-[11px] font-extrabold py-2"
