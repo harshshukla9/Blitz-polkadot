@@ -26,6 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     other: {
       'fc:frame': JSON.stringify(frame),
+      'base:app_id': '6999dcaa26c8104af5f084fc',
     },
   }
 }
