@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB, isMongoConnectionError, clearConnectionCache } from '@/lib/db';
 import { User } from '@/models/User';
 import { createPublicClient, http } from 'viem';
-import { baseSepolia } from 'viem/chains';
+import { base } from 'viem/chains';
 
 const client = createPublicClient({
-  chain: baseSepolia,
-  transport: http('https://sepolia.base.org'),
+  chain: base,
+  transport: http('https://mainnet.base.org'),
 });
 
 export async function POST(request: NextRequest) {

@@ -7,10 +7,10 @@ import { useAppKit } from '@reown/appkit/react';
 import { useGameStore } from '@/lib/store/gameStore';
 import type { Market } from '@/lib/store/gameStore';
 import { fetchPrice } from '@/lib/price';
-import { baseSepolia } from '@/config/chains';
+import { baseMainnet } from '@/config/chains';
 import { useFrame } from '@/components/farcaster-provider';
 import { ShareToFarcaster } from '@/components/ShareToFarcaster';
-import { contractAddress, contractABI, BASESCAN_TX_URL } from '@/lib/contract';
+import { contractAddress, contractABI, BASESCAN_TX_URL, dailySpinContractAddress, dailySpinContractABI } from '@/lib/contract';
 import { BoxChart } from '@/components/BoxChart';
 import type { ShareResult } from '@/components/BoxChart';
 import { publicClient } from '@/lib/viem';
@@ -26,7 +26,7 @@ const MARKET_LABELS: Record<Market, string> = {
   palladium: 'PALL',
   platinum: 'PLAT',
 };
-const BASESCAN_ADDRESS_URL = (addr: string) => `https://sepolia-explorer.base.org/address/${addr}`;
+const BASESCAN_ADDRESS_URL = (addr: string) => `https://basescan.org/address/${addr}`;
 const SPIN_ZONE_SIZE = 45;
 const SPIN_RESULT_OFFSET_DEG = 22.5;
 const SPIN_WHEEL_VISUAL_OFFSET_DEG = 0;
@@ -39,6 +39,16 @@ const SPIN_SYMBOL_SEGMENTS: Record<number, string> = {
   6: '0.0002 ETH Reward',
   7: '0.0002 ETH Reward',
   8: '0.0001 ETH Small Win',
+};
+const SEGMENT_PRIZES: Record<number, number> = {
+  1: 0,
+  2: 0,
+  3: 0.0005,
+  4: 0,
+  5: 0.001,
+  6: 0.0002,
+  7: 0.0002,
+  8: 0.0001,
 };
 
 type AssetCategory = 'crypto' | 'metal';
@@ -381,6 +391,10 @@ export function GamePage() {
   const [spinResult, setSpinResult] = useState('-');
   const [isSpinningWheel, setIsSpinningWheel] = useState(false);
   const [wheelRotation, setWheelRotation] = useState(0);
+  const [spinTxPending, setSpinTxPending] = useState(false);
+  const [spinTxHash, setSpinTxHash] = useState<string | null>(null);
+  const [spinsLeftOverride, setSpinsLeftOverride] = useState<number | null>(null);
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   const HISTORY_PAGE_SIZE = 20;
   const { context, actions } = useFrame();
@@ -401,13 +415,24 @@ export function GamePage() {
   const { writeContractAsync } = useWriteContract();
   const { data: walletClient } = useWalletClient();
   const currentChainId = chainId ?? walletClient?.chain?.id ?? null;
-  const isWrongNetwork = !!connectedAddress && currentChainId != null && currentChainId !== baseSepolia.id;
+  const isWrongNetwork = !!connectedAddress && currentChainId != null && currentChainId !== baseMainnet.id;
 
   const { data: contractBalanceWei } = useReadContract({
     address: contractAddress as `0x${string}`,
     abi: contractABI,
     functionName: 'getEthBalance',
   });
+
+  const { data: spinsLeftRaw, refetch: refetchSpinsLeft } = useReadContract({
+    address: dailySpinContractAddress as `0x${string}`,
+    abi: dailySpinContractABI,
+    functionName: 'spinsLeft',
+    args: connectedAddress ? [connectedAddress] : undefined,
+    query: { enabled: !!connectedAddress },
+  });
+  const spinsLeft = spinsLeftOverride !== null
+    ? spinsLeftOverride
+    : spinsLeftRaw !== undefined ? Number(spinsLeftRaw) : null;
   const contractBalanceEth =
     contractBalanceWei != null ? Number(formatEther(contractBalanceWei as bigint)) : balance;
   const maxWithdraw = roundEth(Math.min(balance, contractBalanceEth));
@@ -432,6 +457,15 @@ export function GamePage() {
   useEffect(() => {
     if (connectedAddress) { fetchBalance(connectedAddress); fetchHistory(connectedAddress); }
   }, [connectedAddress, fetchBalance, fetchHistory]);
+
+  // Show welcome/free-spin popup on very first visit
+  useEffect(() => {
+    const seen = localStorage.getItem('blitz_welcome_seen');
+    if (!seen) {
+      const t = setTimeout(() => setShowWelcomeModal(true), 800);
+      return () => clearTimeout(t);
+    }
+  }, []);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -645,10 +679,6 @@ export function GamePage() {
       showToast('Connect wallet first');
       return;
     }
-    if (!walletClient) {
-      showToast('Wallet client not ready');
-      return;
-    }
     const amount = Number(depositAmount);
     if (!(amount > 0)) {
       showToast('Enter valid amount');
@@ -661,11 +691,23 @@ export function GamePage() {
 
     setDepositPending(true);
     try {
-      const txHash = await walletClient.sendTransaction({
-        account: connectedAddress,
-        to: contractAddress as `0x${string}`,
-        value: parseEther(amount.toString()),
-      });
+      let txHash: `0x${string}`;
+      if (walletClient) {
+        // Use the connected wallet client directly when available
+        txHash = await walletClient.sendTransaction({
+          account: connectedAddress,
+          to: contractAddress as `0x${string}`,
+          value: parseEther(amount.toString()),
+        });
+      } else {
+        // Fallback: use wagmi writeContract to call depositETH on the treasury
+        txHash = await writeContractAsync({
+          address: contractAddress as `0x${string}`,
+          abi: contractABI,
+          functionName: 'depositETH',
+          value: parseEther(amount.toString()),
+        });
+      }
 
       await publicClient.waitForTransactionReceipt({ hash: txHash });
       const res = await fetch('/api/balance/deposit', {
@@ -748,7 +790,7 @@ export function GamePage() {
   const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
   const handleSwitchNetwork = async () => {
     try {
-      await switchChainAsync({ chainId: baseSepolia.id });
+      await switchChainAsync({ chainId: baseMainnet.id });
       return;
     } catch {}
 
@@ -760,7 +802,7 @@ export function GamePage() {
       try {
         await provider.request({
           method: 'wallet_switchEthereumChain',
-          params: [{ chainId: `0x${baseSepolia.id.toString(16)}` }],
+          params: [{ chainId: `0x${baseMainnet.id.toString(16)}` }],
         });
       } catch (err: unknown) {
         const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: number }).code : undefined;
@@ -768,11 +810,11 @@ export function GamePage() {
           await provider.request({
             method: 'wallet_addEthereumChain',
             params: [{
-              chainId: `0x${baseSepolia.id.toString(16)}`,
-              chainName: 'Base Sepolia',
+              chainId: `0x${baseMainnet.id.toString(16)}`,
+              chainName: 'Base',
               nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-              rpcUrls: ['https://sepolia.base.org'],
-              blockExplorerUrls: ['https://sepolia-explorer.base.org'],
+              rpcUrls: ['https://mainnet.base.org'],
+              blockExplorerUrls: ['https://basescan.org'],
             }],
           });
           return;
@@ -784,30 +826,174 @@ export function GamePage() {
     }
   };
 
+  /* ─── Web Audio sound helpers (no external files needed) ─── */
+  const playSpinSound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const tickCount = 28;
+      for (let i = 0; i < tickCount; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        // Ticks start fast and slow down, mimicking wheel deceleration
+        const t = ctx.currentTime + (i * i * 0.0065);
+        const freq = 220 + (tickCount - i) * 14;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.18, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.08);
+      }
+      // Close context after all ticks are done
+      setTimeout(() => ctx.close(), 6000);
+    } catch { /* silently ignore if AudioContext unavailable */ }
+  }, []);
+
+  const playWinSound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const t = ctx.currentTime + i * 0.13;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.22, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+      setTimeout(() => ctx.close(), 2000);
+    } catch { /* ignore */ }
+  }, []);
+
+  const playNoWinSound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.35);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.4);
+      setTimeout(() => ctx.close(), 1000);
+    } catch { /* ignore */ }
+  }, []);
+
   const generateBiasedValue = () => {
     const random = Math.floor(Math.random() * 101);
     if (random >= 1 && random <= 90) return 43;
     return 44;
   };
 
-  const handleWheelSpin = () => {
-    if (isSpinningWheel) return;
-    setSpinResult('-');
-    setIsSpinningWheel(true);
-    const biasedValue = generateBiasedValue();
-    const nextRotation = wheelRotation + 500 + 36 * biasedValue;
-    setWheelRotation(nextRotation);
+  const handleWheelSpin = async () => {
+    if (isSpinningWheel || spinTxPending) return;
+    if (!connectedAddress) {
+      showToast('Connect your wallet first');
+      return;
+    }
+    if (spinsLeft !== null && spinsLeft <= 0) {
+      showToast('No spins left today — come back tomorrow!');
+      return;
+    }
+
+    setSpinTxPending(true);
+    try {
+      // Send spin() tx to DailySpin contract
+      const txHash = await writeContractAsync({
+        address: dailySpinContractAddress as `0x${string}`,
+        abi: dailySpinContractABI,
+        functionName: 'spin',
+      });
+
+      showToast('Spin tx sent — waiting for confirmation…');
+
+      // Wait for confirmation
+      await publicClient.waitForTransactionReceipt({ hash: txHash });
+
+      setSpinTxHash(txHash);
+
+      // Now spin the visual wheel
+      setSpinResult('-');
+      setIsSpinningWheel(true);
+      playSpinSound();
+      const biasedValue = generateBiasedValue();
+      const nextRotation = wheelRotation + 500 + 36 * biasedValue;
+      setWheelRotation(nextRotation);
+    } catch (err: any) {
+      const msg = err?.shortMessage || err?.message || 'Spin failed';
+      showToast(msg.slice(0, 80));
+    } finally {
+      setSpinTxPending(false);
+    }
   };
 
-  const handleWheelTransitionEnd = () => {
+  const handleWheelTransitionEnd = async () => {
     if (!isSpinningWheel) return;
     const actualDegRaw = ((wheelRotation % 360) + 360) % 360;
     const normalizedVisualDeg = (actualDegRaw + SPIN_WHEEL_VISUAL_OFFSET_DEG + 360) % 360;
     const pointerRelativeDeg = (360 - normalizedVisualDeg + SPIN_RESULT_OFFSET_DEG) % 360;
     const segmentNumber = (Math.floor(pointerRelativeDeg / SPIN_ZONE_SIZE) % 8) + 1;
-    setSpinResult(SPIN_SYMBOL_SEGMENTS[segmentNumber] ?? '-');
+    const label = SPIN_SYMBOL_SEGMENTS[segmentNumber] ?? '-';
+    setSpinResult(label);
     setWheelRotation(actualDegRaw);
     setIsSpinningWheel(false);
+
+    // Play result sound
+    const prize = SEGMENT_PRIZES[segmentNumber] ?? 0;
+    if (prize > 0) {
+      playWinSound();
+    } else {
+      playNoWinSound();
+    }
+
+    // Claim prize via backend if we have a confirmed tx hash
+    if (spinTxHash && connectedAddress) {
+      try {
+        const res = await fetch('/api/spin/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userAddress: connectedAddress,
+            txHash: spinTxHash,
+            wheelRotation: actualDegRaw,
+          }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          const prize = data.prizeAmount as number;
+          if (prize > 0) {
+            showToast(`+${prize.toFixed(4)} ETH added to your balance!`);
+          } else {
+            showToast('Better luck next time!');
+          }
+          // Update spins left from server response
+          if (data.spinsLeft !== undefined) {
+            setSpinsLeftOverride(data.spinsLeft);
+          }
+          // Refresh balance
+          if (connectedAddress) fetchBalance(connectedAddress);
+        } else if (!data.alreadyClaimed) {
+          showToast(data.error || 'Could not credit prize');
+        }
+      } catch {
+        // silent — prize will be reconciled on next balance refresh
+      }
+      setSpinTxHash(null);
+    }
+
+    // Refresh on-chain spins count
+    refetchSpinsLeft();
   };
 
   useEffect(() => {
@@ -833,7 +1019,7 @@ export function GamePage() {
     <div className="w-full min-h-[100svh] h-[100svh] md:min-h-[100dvh] md:h-[100dvh] bg-[#ffffff] flex flex-col overflow-x-hidden overflow-y-hidden select-none">
       {/* ─── HEADER ─── */}
       <header className="shrink-0 bg-[#0000ff] border-b-4 border-black px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-extrabold text-white text-sm sm:text-base tracking-tight uppercase">B-Pulse</h1>
+        <h1 className="font-extrabold text-white text-sm sm:text-base tracking-tight uppercase">Blitz</h1>
         <div className="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 sm:shrink-0">
           <span
             className={`inline-flex items-center gap-1.5 px-2 py-1 border-2 border-black text-[9px] font-extrabold uppercase ${
@@ -853,7 +1039,7 @@ export function GamePage() {
               ? 'Wallet Disconnected'
               : isWrongNetwork
                 ? 'Wrong Network'
-                : 'Connected: Base Sepolia'}
+                : 'Connected: Base'}
           </span>
           {actions && (
             <>
@@ -864,9 +1050,14 @@ export function GamePage() {
           <button
             type="button"
             onClick={() => setShowSpinModal(true)}
-            className="neo-btn bg-white text-[#0000ff] text-[10px] font-bold px-2.5 py-1"
+            className="neo-btn bg-white text-[#0000ff] text-[10px] font-bold px-2.5 py-1 relative"
           >
             SPIN
+            {spinsLeft !== null && spinsLeft > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 bg-[#0000ff] text-white text-[8px] font-extrabold w-3.5 h-3.5 rounded-full flex items-center justify-center leading-none">
+                {spinsLeft}
+              </span>
+            )}
           </button>
           {connectedAddress ? (
             <button type="button" onClick={() => setShowDisconnectModal(true)}
@@ -958,26 +1149,108 @@ export function GamePage() {
         </div>
       )}
 
+      {/* ─── WELCOME / FREE SPIN POPUP (first visit only) ─── */}
+      {showWelcomeModal && (
+        <div className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4">
+          <div className="neo-card border-2 border-black w-full max-w-sm overflow-hidden">
+            {/* Header */}
+            <div className="bg-[#0000ff] text-white px-5 py-4 text-center">
+              <div className="text-3xl mb-1">🎰</div>
+              <h2 className="font-extrabold text-base uppercase tracking-wide">Welcome to Blitz!</h2>
+              <p className="text-[11px] font-semibold text-blue-200 mt-0.5">Box trading on Base</p>
+            </div>
+
+            {/* Body */}
+            <div className="bg-white px-5 py-5 space-y-4">
+              {/* Free spin callout */}
+              <div className="bg-[#f0f0ff] border-2 border-[#0000ff] rounded-none p-3 text-center">
+                <p className="text-[11px] font-extrabold text-[#0000ff] uppercase tracking-wide">
+                  🎁 You get 4 FREE spins every day!
+                </p>
+                <p className="text-[10px] text-gray-600 mt-1 font-medium">
+                  Spin the wheel to win free ETH — credited directly to your Blitz balance so you can start trading instantly.
+                </p>
+              </div>
+
+              {/* How it works */}
+              <div className="space-y-2">
+                {[
+                  { icon: '🎡', text: 'Spin the wheel — up to 4 times daily' },
+                  { icon: '💰', text: 'Win up to 0.001 ETH per spin' },
+                  { icon: '📈', text: 'Use winnings to bet on price movements' },
+                  { icon: '🏆', text: 'Withdraw your profits anytime' },
+                ].map(({ icon, text }) => (
+                  <div key={text} className="flex items-start gap-2">
+                    <span className="text-base leading-none mt-0.5">{icon}</span>
+                    <p className="text-[11px] font-semibold text-gray-700">{text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="bg-white border-t-2 border-black px-5 py-4 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('blitz_welcome_seen', '1');
+                  setShowWelcomeModal(false);
+                  setShowSpinModal(true);
+                }}
+                className="neo-btn bg-[#0000ff] text-white text-xs font-extrabold px-4 py-2.5 w-full"
+              >
+                🎰 SPIN NOW — GET FREE ETH
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('blitz_welcome_seen', '1');
+                  setShowWelcomeModal(false);
+                }}
+                className="neo-btn bg-white text-black border-2 border-black text-[10px] font-bold px-4 py-2 w-full"
+              >
+                Maybe Later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showSpinModal && (
         <div
           className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
-          onClick={() => !isSpinningWheel && setShowSpinModal(false)}
+          onClick={() => !isSpinningWheel && !spinTxPending && setShowSpinModal(false)}
         >
           <div
             className="neo-card border-2 border-black w-full sm:w-3/4 max-w-4xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-[#0000ff] text-white border-b-2 border-black px-4 py-3 flex items-center justify-between">
-              <h2 className="font-extrabold text-sm uppercase">Spin Wheel</h2>
+              <div>
+                <h2 className="font-extrabold text-sm uppercase">Spin Wheel</h2>
+                {spinsLeft !== null && (
+                  <p className="text-[10px] font-bold mt-0.5 text-blue-200">
+                    {spinsLeft} spin{spinsLeft !== 1 ? 's' : ''} left today
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={() => !isSpinningWheel && setShowSpinModal(false)}
+                onClick={() => !isSpinningWheel && !spinTxPending && setShowSpinModal(false)}
                 className="neo-btn bg-white text-black text-[10px] font-extrabold px-2 py-1"
-                disabled={isSpinningWheel}
+                disabled={isSpinningWheel || spinTxPending}
               >
                 CLOSE
               </button>
             </div>
+
+            {/* Tx pending overlay */}
+            {spinTxPending && (
+              <div className="bg-yellow-100 border-b-2 border-black px-4 py-2 text-center text-[11px] font-bold text-yellow-900 animate-pulse">
+                Waiting for wallet confirmation…
+              </div>
+            )}
+
             <div className="bg-white border-b-2 border-black px-4 py-5">
               <div className="relative w-[420px] h-[420px] max-w-[88vw] max-h-[70vh] mx-auto">
                 <img
@@ -988,7 +1261,7 @@ export function GamePage() {
                 <button
                   type="button"
                   onClick={handleWheelSpin}
-                  disabled={isSpinningWheel}
+                  disabled={isSpinningWheel || spinTxPending || (spinsLeft !== null && spinsLeft <= 0)}
                   className="w-full h-full rounded-full disabled:cursor-not-allowed"
                 >
                   <img
@@ -1004,18 +1277,27 @@ export function GamePage() {
                 </button>
               </div>
             </div>
+
             <div className="bg-[#0000ff] text-white border-b-2 border-black text-center text-[11px] font-bold min-h-[48px] flex items-center justify-center px-4 py-3">
-              {spinResult}
+              {spinsLeft !== null && spinsLeft <= 0
+                ? 'No spins left today — come back tomorrow!'
+                : spinResult}
             </div>
-            <div className="bg-white px-4 py-3 text-center">
+
+            <div className="bg-white px-4 py-3 flex items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={handleWheelSpin}
-                disabled={isSpinningWheel}
+                disabled={isSpinningWheel || spinTxPending || (spinsLeft !== null && spinsLeft <= 0)}
                 className="neo-btn bg-[#0000ff] text-white text-xs font-extrabold px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {isSpinningWheel ? 'SPINNING...' : 'SPIN NOW'}
+                {spinTxPending ? 'CONFIRMING TX…' : isSpinningWheel ? 'SPINNING...' : 'SPIN NOW'}
               </button>
+              {spinsLeft !== null && spinsLeft > 0 && !isSpinningWheel && !spinTxPending && (
+                <span className="text-[10px] font-bold text-gray-500">
+                  {spinsLeft} spin{spinsLeft !== 1 ? 's' : ''} remaining
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -1108,7 +1390,7 @@ export function GamePage() {
         >
           <div className="neo-card bg-white border-2 border-black w-full max-w-xs p-4 space-y-3" onClick={e => e.stopPropagation()}>
             <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Deposit ETH</h2>
-            <p className="text-[10px] text-gray-600 font-bold">Sends ETH to treasury on Base Sepolia. Balance credited after confirmation.</p>
+            <p className="text-[10px] text-gray-600 font-bold">Sends ETH to treasury on Base. Balance credited after confirmation.</p>
             <p className="text-[10px] font-bold text-black">
               Wallet: <span className="text-[#0000ff] font-extrabold">{walletBalanceData ? walletBalanceEth.toFixed(6) : '···'} ETH</span>
             </p>

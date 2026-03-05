@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
               {mult > 0 ? `${mult.toFixed(1)}x multiplier` : 'Win'}
             </div>
             <div style={{ color: muted, fontSize: 16, marginTop: 24 }}>
-              Box trading on Base Sepolia
+              Box trading on Base
             </div>
           </div>
         ),
@@ -153,7 +153,7 @@ export async function GET(request: NextRequest) {
               -{amount.toFixed(4)} ETH
             </div>
             <div style={{ color: muted, fontSize: 16, marginTop: 24 }}>
-              Box trading on Base Sepolia · Try again
+              Box trading on Base · Try again
             </div>
           </div>
         ),
@@ -258,7 +258,7 @@ export async function GET(request: NextRequest) {
             TRADEBLITZ
           </div>
           <div style={{ color: white, fontSize: 24, marginBottom: 8 }}>
-            Box trading on Base Sepolia
+            Box trading on Base
           </div>
           <div style={{ color: muted, fontSize: 18 }}>
             Tap boxes. Win ETH. Share your results.

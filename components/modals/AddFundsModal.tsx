@@ -71,7 +71,7 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
             {activeTab === 'transfer' ? (
               <div className="space-y-3">
                 <p className="text-sm text-gray-700">
-                  Send ETH from your external wallet to this address on <span className="text-[#0000ff] font-semibold">Base Sepolia</span>.
+                  Send ETH from your external wallet to this address on <span className="text-[#0000ff] font-semibold">Base</span>.
                 </p>
 
                 <div className="bg-[#f8faff] border-2 border-black rounded-md p-4">
@@ -91,14 +91,14 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
                 </div>
                 <div className="bg-[#0000ff]/10 border-2 border-black rounded-md p-3">
                   <p className="text-xs text-black">
-                    Only send on <strong>Base Sepolia</strong>. Sending from another network can result in lost funds.
+                    Only send on <strong>Base</strong>. Sending from another network can result in lost funds.
                   </p>
                 </div>
               </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-gray-700">
-                  Scan this QR code to send ETH on <span className="text-[#0000ff] font-semibold">Base Sepolia</span>.
+                  Scan this QR code to send ETH on <span className="text-[#0000ff] font-semibold">Base</span>.
                 </p>
 
                 <div className="bg-white border-2 border-black rounded-md p-4 sm:p-6 flex items-center justify-center">
@@ -120,7 +120,7 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
                 </div>
                 <div className="bg-[#0000ff]/10 border-2 border-black rounded-md p-3">
                   <p className="text-xs text-black">
-                    Confirm network is <strong>Base Sepolia</strong> before transferring.
+                    Confirm network is <strong>Base</strong> before transferring.
                   </p>
                 </div>
               </div>

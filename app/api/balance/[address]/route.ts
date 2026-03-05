@@ -13,9 +13,11 @@ export async function GET(
     }
     await connectDB();
     const user = await User.findOne({ address });
-    const balance = user ? user.balance : 0;
+    const balance = user ? Number(user.balance) : 0;
+    const freeSpinBalance = user ? Number(user.freeSpinBalance ?? 0) : 0;
+    const withdrawableBalance = Math.max(0, balance - freeSpinBalance);
     const icon = user?.icon ?? null;
-    return NextResponse.json({ balance, icon });
+    return NextResponse.json({ balance, icon, freeSpinBalance, withdrawableBalance });
   } catch (e) {
     console.error('GET balance:', e);
     if (isMongoConnectionError(e)) {

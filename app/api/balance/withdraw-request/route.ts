@@ -3,12 +3,12 @@ import { connectDB, isMongoConnectionError, clearConnectionCache } from '@/lib/d
 import { User } from '@/models/User';
 import { createPublicClient, http, encodePacked, keccak256, getAddress, parseEther } from 'viem';
 import { signMessage } from 'viem/accounts';
-import { baseSepolia } from 'viem/chains';
-import { contractAddress, contractABI, BASE_SEPOLIA_CHAIN_ID } from '@/lib/contract';
+import { base } from 'viem/chains';
+import { contractAddress, contractABI, BASE_CHAIN_ID } from '@/lib/contract';
 
 const client = createPublicClient({
-  chain: baseSepolia,
-  transport: http('https://sepolia.base.org'),
+  chain: base,
+  transport: http('https://mainnet.base.org'),
 });
 
 export async function POST(request: NextRequest) {
@@ -33,16 +33,22 @@ export async function POST(request: NextRequest) {
 
     await connectDB();
 
-    const user = await User.findOne({ address }).lean() as { balance: number; withdrawals: { amount: number; nonce: number; status: string }[] } | null;
+    const user = await User.findOne({ address }).lean() as {
+      balance: number;
+      freeSpinBalance?: number;
+      withdrawals: { amount: number; nonce: number; status: string }[];
+    } | null;
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
     const balance = Number(user.balance) ?? 0;
-    if (balance < amount) {
-      return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 });
+    const freeSpinBalance = Number(user.freeSpinBalance ?? 0);
+    const withdrawableBalance = Math.max(0, balance - freeSpinBalance);
+    if (withdrawableBalance < amount) {
+      return NextResponse.json({ error: 'Insufficient withdrawable balance' }, { status: 400 });
     }
 
-    // Read nonce directly from Blitz contract on Base Sepolia
+    // Read nonce directly from Blitz contract on Base mainnet
     const nonceBigInt = await client.readContract({
       address: contractAddress as `0x${string}`,
       abi: contractABI,
@@ -61,7 +67,7 @@ export async function POST(request: NextRequest) {
           amountWei,
           BigInt(nonce),
           getAddress(contractAddress),
-          BigInt(BASE_SEPOLIA_CHAIN_ID),
+          BigInt(BASE_CHAIN_ID),
         ]
       )
     );

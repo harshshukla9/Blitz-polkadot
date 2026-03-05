@@ -1,13 +1,13 @@
 import { createPublicClient, http } from "viem";
-import { baseSepolia } from "@/config/chains";
+import { baseMainnet } from "@/config/chains";
 
-export const publicTransport = http("https://sepolia.base.org", {
+export const publicTransport = http("https://mainnet.base.org", {
   retryCount: 3,
   retryDelay: 1000,
   timeout: 30_000,
 });
 
 export const publicClient = createPublicClient({
-  chain: baseSepolia,
+  chain: baseMainnet,
   transport: publicTransport,
 });

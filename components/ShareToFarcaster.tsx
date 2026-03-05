@@ -46,29 +46,29 @@ function getBaseUrl(): string {
 function generateCastText(type: ShareType, data: ShareData): string {
   switch (type) {
     case 'app':
-      return `Box trading on Base Sepolia — tap boxes, win ETH. Try B-Pulse! 🚀
+      return `Box trading on Base — tap boxes, win ETH. Try Blitz! 🚀
 
-#BPulse #BaseSepolia #Farcaster`;
+#BPulse #Base #Farcaster`;
 
     case 'profile':
-      return `My B-Pulse stats: ${(data.winRate ?? 0).toFixed(0)}% win rate, ${data.totalTrades ?? 0} trades. Box trading on Base Sepolia.
+      return `My Blitz stats: ${(data.winRate ?? 0).toFixed(0)}% win rate, ${data.totalTrades ?? 0} trades. Box trading on Base.
 
-#BPulse #BaseSepolia #Farcaster`;
+#BPulse #Base #Farcaster`;
 
     case 'win':
-      return `I won ${(data.payout ?? data.amount ?? 0).toFixed(4)} ETH on B-Pulse! Box trading on Base Sepolia. 🏆
+      return `I won ${(data.payout ?? data.amount ?? 0).toFixed(4)} ETH on Blitz! Box trading on Base. 🏆
 
-#BPulse #BaseSepolia #Farcaster`;
+#BPulse #Base #Farcaster`;
 
     case 'loss':
-      return `Took an L on B-Pulse — back for more. Box trading on Base Sepolia. 📉
+      return `Took an L on Blitz — back for more. Box trading on Base. 📉
 
-#BPulse #BaseSepolia #Farcaster`;
+#BPulse #Base #Farcaster`;
 
     default:
-      return `Box trading on Base Sepolia. Try B-Pulse!
+      return `Box trading on Base. Try Blitz!
 
-#BPulse #BaseSepolia`;
+#BPulse #Base`;
   }
 }
 
@@ -332,7 +332,7 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
 
   const getTypeTitle = () => {
     switch (type) {
-      case 'app': return 'Share B-Pulse';
+      case 'app': return 'Share Blitz';
       case 'profile': return 'Share your stats';
       case 'win': return 'Share your win!';
       case 'loss': return 'Share';
@@ -370,7 +370,7 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
                 {type === 'profile' && `${data.winRate?.toFixed(0)}% win · ${data.totalTrades ?? 0} trades`}
                 {type === 'win' && `+${(data.payout ?? data.amount ?? 0).toFixed(4)} ETH`}
                 {type === 'loss' && `-${(data.lossAmount ?? data.amount ?? 0).toFixed(4)} ETH`}
-                {type === 'app' && 'Box trading on Base Sepolia'}
+                {type === 'app' && 'Box trading on Base'}
               </p>
             </div>
           </div>
@@ -431,7 +431,7 @@ export function ShareCard({
   subtitle?: string;
 }) {
   const defaultTitles: Record<ShareType, string> = {
-    app: 'Share B-Pulse',
+    app: 'Share Blitz',
     profile: 'Share your stats',
     win: 'Share your win!',
     loss: 'Share',

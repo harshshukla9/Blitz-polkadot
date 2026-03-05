@@ -1,7 +1,7 @@
 "use client";
 
 import { createAppKit } from "@reown/appkit/react";
-import { baseSepolia, type AppKitNetwork } from "@reown/appkit/networks";
+import { base, type AppKitNetwork } from "@reown/appkit/networks";
 import { WagmiProvider } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
@@ -19,13 +19,13 @@ if (!projectId) {
 }
 
 const metadata = {
-  name: "B-Pulse",
-  description: "B-Pulse wallet connection",
+  name: "Blitz",
+  description: "Blitz wallet connection",
   url: "https://example.com",
   icons: ["https://avatars.githubusercontent.com/u/179229932"],
 };
 
-const networks: [AppKitNetwork] = [baseSepolia as AppKitNetwork];
+const networks: [AppKitNetwork] = [base as AppKitNetwork];
 
 const wagmiAdapter = new WagmiAdapter({
   networks,
@@ -34,10 +34,10 @@ const wagmiAdapter = new WagmiAdapter({
 });
 
 const appKitGlobal = globalThis as typeof globalThis & {
-  __BPULSE_APPKIT_INITIALIZED__?: boolean;
+  __BLITZ_APPKIT_INITIALIZED__?: boolean;
 };
 
-if (!appKitGlobal.__BPULSE_APPKIT_INITIALIZED__) {
+if (!appKitGlobal.__BLITZ_APPKIT_INITIALIZED__) {
   createAppKit({
     adapters: [wagmiAdapter],
     networks,
@@ -47,7 +47,7 @@ if (!appKitGlobal.__BPULSE_APPKIT_INITIALIZED__) {
       analytics: true,
     },
   });
-  appKitGlobal.__BPULSE_APPKIT_INITIALIZED__ = true;
+  appKitGlobal.__BLITZ_APPKIT_INITIALIZED__ = true;
 }
 
 export function Providers({ children }: ProvidersProps) {

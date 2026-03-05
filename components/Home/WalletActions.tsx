@@ -3,7 +3,7 @@
 import { useAccount, useDisconnect, useSwitchChain } from 'wagmi'
 import { useAppKit } from '@reown/appkit/react'
 import { useState, useEffect } from 'react'
-import { baseSepolia } from '@/config/chains'
+import { baseMainnet } from '@/config/chains'
 
 export function WalletActions() {
   const { address, chainId } = useAccount()
@@ -12,7 +12,7 @@ export function WalletActions() {
   const { switchChainAsync, isPending: isSwitchingChain } = useSwitchChain()
   const connectedAddress = address ?? null
   const [showDisconnectModal, setShowDisconnectModal] = useState(false)
-  const isWrongNetwork = !!connectedAddress && chainId != null && chainId !== baseSepolia.id
+  const isWrongNetwork = !!connectedAddress && chainId != null && chainId !== baseMainnet.id
 
   const shortenAddress = (addr?: string) =>
     addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : ''
@@ -25,7 +25,7 @@ export function WalletActions() {
 
   const handleSwitchNetwork = async () => {
     try {
-      await switchChainAsync({ chainId: baseSepolia.id })
+      await switchChainAsync({ chainId: baseMainnet.id })
       return
     } catch {}
 
@@ -38,21 +38,21 @@ export function WalletActions() {
     try {
       await provider.request({
         method: 'wallet_switchEthereumChain',
-        params: [{ chainId: `0x${baseSepolia.id.toString(16)}` }],
+        params: [{ chainId: `0x${baseMainnet.id.toString(16)}` }],
       })
     } catch (err: unknown) {
       const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: number }).code : undefined
       if (code === 4902) {
-        await provider.request({
-          method: 'wallet_addEthereumChain',
-          params: [{
-            chainId: `0x${baseSepolia.id.toString(16)}`,
-            chainName: 'Base Sepolia',
-            nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-            rpcUrls: ['https://sepolia.base.org'],
-            blockExplorerUrls: ['https://sepolia-explorer.base.org'],
-          }],
-        })
+            await provider.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+              chainId: `0x${baseMainnet.id.toString(16)}`,
+              chainName: 'Base',
+              nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+              rpcUrls: ['https://mainnet.base.org'],
+              blockExplorerUrls: ['https://basescan.org'],
+            }],
+            })
       }
     }
   }
@@ -82,7 +82,7 @@ export function WalletActions() {
           }`}
         >
           <span className={`w-2 h-2 rounded-full ${isWrongNetwork ? 'bg-black' : 'bg-[#16a34a]'}`} />
-          {isWrongNetwork ? 'Wrong Network' : 'Live on Base Sepolia'}
+          {isWrongNetwork ? 'Wrong Network' : 'Live on Base'}
         </div>
         <div className="border border-[#333] rounded-xl p-3 space-y-2">
           <p className="text-xs text-gray-300 text-center">
@@ -104,7 +104,7 @@ export function WalletActions() {
               onClick={handleSwitchNetwork}
               disabled={isSwitchingChain}
             >
-              {isSwitchingChain ? 'Switching...' : 'Switch to Base Sepolia'}
+              {isSwitchingChain ? 'Switching...' : 'Switch to Base'}
             </button>
           )}
         </div>

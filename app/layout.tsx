@@ -12,15 +12,15 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  title: 'B-Pulse',
+  title: 'Blitz',
   description:
-    'B-Pulse is a box trading mini-app on Base Sepolia with wallet login, deposit, withdraw, and live market gameplay.',
-  keywords: ['b-pulse', 'base sepolia', 'box trading', 'reown', 'wagmi', 'viem', 'web3'],
-  authors: [{ name: 'B-Pulse' }],
+    'Blitz is a box trading mini-app on Base mainnet with wallet login, deposit, withdraw, and live market gameplay.',
+  keywords: ['blitz', 'base', 'box trading', 'reown', 'wagmi', 'viem', 'web3'],
+  authors: [{ name: 'Blitz' }],
   openGraph: {
-    title: 'B-Pulse',
+    title: 'Blitz',
     description:
-      'B-Pulse box trading mini-app on Base Sepolia.',
+      'Blitz box trading mini-app on Base.',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -28,15 +28,15 @@ export const metadata: Metadata = {
         url: '/icon.png',
         width: 512,
         height: 512,
-        alt: 'B-Pulse',
+        alt: 'Blitz',
       },
     ],
   },
   twitter: {
     card: 'summary',
-    title: 'B-Pulse',
+    title: 'Blitz',
     description:
-      'B-Pulse box trading mini-app on Base Sepolia.',
+      'Blitz box trading mini-app on Base.',
     images: ['/icon.png'],
   },
   robots: {

@@ -1,10 +1,10 @@
 import { defineChain } from 'viem'
 import { http, createConfig } from 'wagmi'
 
-export const baseSepolia = defineChain({
-  id: 84532,
-  name: 'Base Sepolia',
-  network: 'base-sepolia',
+export const baseMainnet = defineChain({
+  id: 8453,
+  name: 'Base',
+  network: 'base',
   nativeCurrency: {
     decimals: 18,
     name: 'Ether',
@@ -12,16 +12,16 @@ export const baseSepolia = defineChain({
   },
   rpcUrls: {
     default: {
-      http: ['https://sepolia.base.org'],
+      http: ['https://mainnet.base.org'],
     },
     public: {
-      http: ['https://sepolia.base.org'],
+      http: ['https://mainnet.base.org'],
     },
   },
   blockExplorers: {
     default: {
-      name: 'Base Sepolia Explorer',
-      url: 'https://sepolia-explorer.base.org',
+      name: 'BaseScan',
+      url: 'https://basescan.org',
     },
   },
   contracts: {
@@ -30,16 +30,17 @@ export const baseSepolia = defineChain({
       blockCreated: 1059647,
     },
   },
-  testnet: true,
+  testnet: false,
 })
 
 // Backward-compatible alias for existing imports.
-export const monadTestnet = baseSepolia
+export const baseSepolia = baseMainnet
+export const monadTestnet = baseMainnet
 
 export const wagmiConfig = createConfig({
-  chains: [baseSepolia],
+  chains: [baseMainnet],
   transports: {
-    [baseSepolia.id]: http('https://sepolia.base.org', {
+    [baseMainnet.id]: http('https://mainnet.base.org', {
       retryCount: 3,
       retryDelay: 1000,
       timeout: 30000,

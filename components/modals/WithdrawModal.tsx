@@ -159,11 +159,11 @@ export function WithdrawModal({
               {isLoading ? 'Processing...' : success ? 'Success' : 'Withdraw'}
             </button>
 
-            <div className="bg-[#0000ff]/10 border-2 border-black rounded-md p-3">
-              <p className="text-xs text-black">
-                Withdrawals are sent on <strong>Base Sepolia</strong>. A small amount (~0.001 ETH) is reserved for gas.
-              </p>
-            </div>
+                <div className="bg-[#0000ff]/10 border-2 border-black rounded-md p-3">
+                <p className="text-xs text-black">
+                Withdrawals are sent on <strong>Base</strong>. A small amount (~0.001 ETH) is reserved for gas.
+                </p>
+                </div>
           </div>
         </div>
       </div>
