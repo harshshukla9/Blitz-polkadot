@@ -19,10 +19,10 @@ export async function GET() {
       webhookUrl: `${APP_URL}/api/webhook`,
     },
     "accountAssociation": {
-      header: "eyJmaWQiOjExMDg1NzQsInR5cGUiOiJhdXRoIiwia2V5IjoiMHhkODUzOTVERWYzZDYzM0U3ODYyOTFiZjlERTU0ZDMyNGVlYkM3OTE3In0",
-      payload: "eyJkb21haW4iOiJibGl0ei1ibHVzaC52ZXJjZWwuYXBwIn0",
-      signature: "yvrBBZb4wBGt/PjXZt4UHJF6qyIlvdS3PZsOHvOTNL4XQmY3MQE0oYyt0nqV8F/viPEl3t5ewqjHc9J0vuOD6xw="
-    },
+    "header": "eyJmaWQiOjExMDg1NzQsInR5cGUiOiJhdXRoIiwia2V5IjoiMHhkODUzOTVERWYzZDYzM0U3ODYyOTFiZjlERTU0ZDMyNGVlYkM3OTE3In0",
+    "payload": "eyJkb21haW4iOiJibGluay1tYXJrZXRzLWJsdWUudmVyY2VsLmFwcCJ9",
+    "signature": "DLeIquky7mMiwRtx3d6Pjkbo5jKcxX55ZJU79Ygg4qQqKcxWNFhKRQyGdy9spfmf5G8DpSFudwpwpEw8Pd0/8Rw="
+  }
   };
 
   return NextResponse.json(farcasterConfig);
