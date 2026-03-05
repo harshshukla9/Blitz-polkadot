@@ -27,6 +27,19 @@ const MARKET_LABELS: Record<Market, string> = {
   platinum: 'PLAT',
 };
 const BASESCAN_ADDRESS_URL = (addr: string) => `https://sepolia-explorer.base.org/address/${addr}`;
+const SPIN_ZONE_SIZE = 45;
+const SPIN_RESULT_OFFSET_DEG = 22.5;
+const SPIN_WHEEL_VISUAL_OFFSET_DEG = 0;
+const SPIN_SYMBOL_SEGMENTS: Record<number, string> = {
+  1: 'Better Luck Next Time',
+  2: 'So Close!',
+  3: '0.0005 ETH Lucky Win',
+  4: 'Spin Again Later',
+  5: '0.001 ETH Big Win',
+  6: '0.0002 ETH Reward',
+  7: '0.0002 ETH Reward',
+  8: '0.0001 ETH Small Win',
+};
 
 type AssetCategory = 'crypto' | 'metal';
 const MIN_BET = 0.00001;
@@ -338,6 +351,7 @@ export function GamePage() {
   const [showDeposit, setShowDeposit] = useState(false);
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
+  const [showSpinModal, setShowSpinModal] = useState(false);
   const [showMarketModal, setShowMarketModal] = useState(false);
   const [showBetModal, setShowBetModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
@@ -364,6 +378,9 @@ export function GamePage() {
   const [tvl, setTvl] = useState<number>(0);
   const [userStats, setUserStats] = useState<UserStats | null>(null);
   const [lastResult, setLastResult] = useState<ShareResult | null>(null);
+  const [spinResult, setSpinResult] = useState('-');
+  const [isSpinningWheel, setIsSpinningWheel] = useState(false);
+  const [wheelRotation, setWheelRotation] = useState(0);
 
   const HISTORY_PAGE_SIZE = 20;
   const { context, actions } = useFrame();
@@ -767,6 +784,32 @@ export function GamePage() {
     }
   };
 
+  const generateBiasedValue = () => {
+    const random = Math.floor(Math.random() * 101);
+    if (random >= 1 && random <= 90) return 43;
+    return 44;
+  };
+
+  const handleWheelSpin = () => {
+    if (isSpinningWheel) return;
+    setSpinResult('-');
+    setIsSpinningWheel(true);
+    const biasedValue = generateBiasedValue();
+    const nextRotation = wheelRotation + 500 + 36 * biasedValue;
+    setWheelRotation(nextRotation);
+  };
+
+  const handleWheelTransitionEnd = () => {
+    if (!isSpinningWheel) return;
+    const actualDegRaw = ((wheelRotation % 360) + 360) % 360;
+    const normalizedVisualDeg = (actualDegRaw + SPIN_WHEEL_VISUAL_OFFSET_DEG + 360) % 360;
+    const pointerRelativeDeg = (360 - normalizedVisualDeg + SPIN_RESULT_OFFSET_DEG) % 360;
+    const segmentNumber = (Math.floor(pointerRelativeDeg / SPIN_ZONE_SIZE) % 8) + 1;
+    setSpinResult(SPIN_SYMBOL_SEGMENTS[segmentNumber] ?? '-');
+    setWheelRotation(actualDegRaw);
+    setIsSpinningWheel(false);
+  };
+
   useEffect(() => {
     if (!lastResult) return;
     const t = setTimeout(() => setLastResult(null), 8000);
@@ -818,6 +861,13 @@ export function GamePage() {
               <ShareToFarcaster type="app" data={{}} variant="text" size="sm" className="hidden sm:flex neo-btn !py-1 !px-2.5 bg-white text-black border-2 border-black text-[10px]" />
             </>
           )}
+          <button
+            type="button"
+            onClick={() => setShowSpinModal(true)}
+            className="neo-btn bg-white text-[#0000ff] text-[10px] font-bold px-2.5 py-1"
+          >
+            SPIN
+          </button>
           {connectedAddress ? (
             <button type="button" onClick={() => setShowDisconnectModal(true)}
               className="neo-btn bg-white text-black text-[10px] font-bold px-2.5 py-1">
@@ -904,6 +954,69 @@ export function GamePage() {
         <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-3 w-full max-w-[420px]">
           <div className="neo-btn bg-[#0E091C] text-white text-xs font-bold px-4 py-2 text-center truncate shadow-[2px_2px_0px_#000] border-2 border-black">
             {toast}
+          </div>
+        </div>
+      )}
+
+      {showSpinModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => !isSpinningWheel && setShowSpinModal(false)}
+        >
+          <div
+            className="neo-card border-2 border-black w-full sm:w-3/4 max-w-4xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-[#0000ff] text-white border-b-2 border-black px-4 py-3 flex items-center justify-between">
+              <h2 className="font-extrabold text-sm uppercase">Spin Wheel</h2>
+              <button
+                type="button"
+                onClick={() => !isSpinningWheel && setShowSpinModal(false)}
+                className="neo-btn bg-white text-black text-[10px] font-extrabold px-2 py-1"
+                disabled={isSpinningWheel}
+              >
+                CLOSE
+              </button>
+            </div>
+            <div className="bg-white border-b-2 border-black px-4 py-5">
+              <div className="relative w-[420px] h-[420px] max-w-[88vw] max-h-[70vh] mx-auto">
+                <img
+                  src="https://i.postimg.cc/vT2rLMdL/marker.png"
+                  alt="Wheel marker"
+                  className="absolute w-[56px] left-1/2 -translate-x-1/2 -top-5 z-[2] pointer-events-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleWheelSpin}
+                  disabled={isSpinningWheel}
+                  className="w-full h-full rounded-full disabled:cursor-not-allowed"
+                >
+                  <img
+                    src="/spinning.png"
+                    alt="Spin wheel"
+                    onTransitionEnd={handleWheelTransitionEnd}
+                    className={`w-full h-full ${isSpinningWheel ? 'spin-wheel-blur' : ''}`}
+                    style={{
+                      transform: `rotate(${wheelRotation + SPIN_WHEEL_VISUAL_OFFSET_DEG}deg)`,
+                      transition: isSpinningWheel ? 'transform 5s ease-out' : 'none',
+                    }}
+                  />
+                </button>
+              </div>
+            </div>
+            <div className="bg-[#0000ff] text-white border-b-2 border-black text-center text-[11px] font-bold min-h-[48px] flex items-center justify-center px-4 py-3">
+              {spinResult}
+            </div>
+            <div className="bg-white px-4 py-3 text-center">
+              <button
+                type="button"
+                onClick={handleWheelSpin}
+                disabled={isSpinningWheel}
+                className="neo-btn bg-[#0000ff] text-white text-xs font-extrabold px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isSpinningWheel ? 'SPINNING...' : 'SPIN NOW'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1497,6 +1610,23 @@ export function GamePage() {
           <TabBtn active={tab === 'profile'} icon="👤" onClick={() => setTab('profile')} />
         </div>
       </nav>
+
+      <style jsx global>{`
+        .spin-wheel-blur {
+          animation: spin-wheel-blur 5s;
+        }
+        @keyframes spin-wheel-blur {
+          0% {
+            filter: blur(1.2px);
+          }
+          80% {
+            filter: blur(1.2px);
+          }
+          100% {
+            filter: blur(0);
+          }
+        }
+      `}</style>
 
     </div>
   );
