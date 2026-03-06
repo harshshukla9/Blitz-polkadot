@@ -4,7 +4,6 @@
 
 BlinkMarkets is a **Web3 trading mini-game** that lets anyone bet on live price movements of crypto assets and precious metals — no trading experience needed. You pick a price box on a live chart, click it, and in seconds you know if you won. Everything is powered by real-time price feeds and a transparent smart contract that holds your funds.
 
-
 ## 🌐 What is "Web3" and Why Does It Matter Here?
 
 If you're new to Web3, here's a quick primer:
