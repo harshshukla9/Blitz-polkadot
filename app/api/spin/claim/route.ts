@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { User } from '@/models/User';
-import { createPublicClient, http, parseAbi } from 'viem';
+import { createPublicClient, http, decodeEventLog } from 'viem';
 import { base } from 'viem/chains';
 import { dailySpinContractAddress, dailySpinContractABI } from '@/lib/contract';
 
@@ -49,17 +49,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Spin transaction failed on-chain' }, { status: 400 });
     }
 
-    const tx = await client.getTransaction({ hash: txHash as `0x${string}` });
-    if (tx.from.toLowerCase() !== address) {
-      return NextResponse.json({ error: 'Transaction sender mismatch' }, { status: 400 });
-    }
-
-    // Make sure the tx was sent to the DailySpin contract
-    const toAddr = tx.to?.toLowerCase();
-    if (!toAddr || toAddr !== dailySpinContractAddress.toLowerCase()) {
-      return NextResponse.json({ error: 'Transaction not sent to DailySpin contract' }, { status: 400 });
-    }
-
     await connectDB();
 
     // Prevent double-claim for same tx
@@ -71,20 +60,39 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Spin already claimed', alreadyClaimed: true }, { status: 409 });
     }
 
-    // Determine segment from wheel rotation
+    // Determine segment from wheel rotation (client-side wheel is source of truth for prize)
     const actualDegRaw = ((wheelRotation % 360) + 360) % 360;
     const normalizedVisualDeg = (actualDegRaw + SPIN_WHEEL_VISUAL_OFFSET_DEG + 360) % 360;
     const pointerRelativeDeg = (360 - normalizedVisualDeg + SPIN_RESULT_OFFSET_DEG) % 360;
     const segmentNumber = (Math.floor(pointerRelativeDeg / SPIN_ZONE_SIZE) % 8) + 1;
     const prizeAmount = SEGMENT_PRIZES[segmentNumber] ?? 0;
 
-    // Read how many spins the user has left from the contract
-    const spinsLeft = await client.readContract({
-      address: dailySpinContractAddress as `0x${string}`,
-      abi: dailySpinContractABI,
-      functionName: 'spinsLeft',
-      args: [tx.from],
-    }) as bigint;
+    // Extract on-chain SpinUsed event so we know this tx really called DailySpin.spin
+    let spinsLeftOnChain: bigint | null = null;
+    for (const log of receipt.logs) {
+      if (log.address?.toLowerCase() !== dailySpinContractAddress.toLowerCase()) continue;
+      try {
+        const decoded = decodeEventLog({
+          abi: dailySpinContractABI,
+          data: log.data,
+          topics: log.topics,
+        });
+        if (decoded.eventName === 'SpinUsed' && decoded.args) {
+          const { spinsLeft } = decoded.args as unknown as { user: string; spinsLeft: bigint };
+          spinsLeftOnChain = spinsLeft;
+          break;
+        }
+      } catch {
+        // ignore logs that don't match DailySpin's events
+      }
+    }
+
+    if (spinsLeftOnChain == null) {
+      return NextResponse.json(
+        { error: 'No SpinUsed event found for this transaction' },
+        { status: 400 }
+      );
+    }
 
     // Credit freeSpinBalance (non-withdrawable)
     const user = await User.findOneAndUpdate(
@@ -108,7 +116,7 @@ export async function POST(request: NextRequest) {
       prizeAmount,
       newBalance: user.balance,
       freeSpinBalance: user.freeSpinBalance,
-      spinsLeft: Number(spinsLeft),
+      spinsLeft: Number(spinsLeftOnChain),
     });
   } catch (e: any) {
     console.error('POST /api/spin/claim:', e);

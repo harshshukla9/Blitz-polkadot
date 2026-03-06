@@ -11,6 +11,7 @@ import { baseMainnet } from '@/config/chains';
 import { useFrame } from '@/components/farcaster-provider';
 import { ShareToFarcaster } from '@/components/ShareToFarcaster';
 import { contractAddress, contractABI, BASESCAN_TX_URL, dailySpinContractAddress, dailySpinContractABI } from '@/lib/contract';
+import { BUILDER_DATA_SUFFIX } from '@/lib/builderCode';
 import { BoxChart } from '@/components/BoxChart';
 import type { ShareResult } from '@/components/BoxChart';
 import { publicClient } from '@/lib/viem';
@@ -652,6 +653,7 @@ export function GamePage() {
       abi: contractABI,
       functionName: 'claimWithdrawal',
       args: [parseEther(String(amt)), BigInt(nonce), signature as `0x${string}`],
+      dataSuffix: BUILDER_DATA_SUFFIX,
     });
 
     await new Promise(r => setTimeout(r, 3000));
@@ -698,7 +700,8 @@ export function GamePage() {
           account: connectedAddress,
           to: contractAddress as `0x${string}`,
           value: parseEther(amount.toString()),
-        });
+          dataSuffix: BUILDER_DATA_SUFFIX,
+        } as any);
       } else {
         // Fallback: use wagmi writeContract to call depositETH on the treasury
         txHash = await writeContractAsync({
@@ -706,6 +709,7 @@ export function GamePage() {
           abi: contractABI,
           functionName: 'depositETH',
           value: parseEther(amount.toString()),
+          dataSuffix: BUILDER_DATA_SUFFIX,
         });
       }
 
@@ -757,6 +761,7 @@ export function GamePage() {
         abi: contractABI,
         functionName: 'claimWithdrawal',
         args: [parseEther(String(amt)), BigInt(nonce), signature as `0x${string}`],
+        dataSuffix: BUILDER_DATA_SUFFIX,
       });
       showToast('Withdrawal tx sent');
       await new Promise(r => setTimeout(r, 3000));
@@ -914,6 +919,7 @@ export function GamePage() {
         address: dailySpinContractAddress as `0x${string}`,
         abi: dailySpinContractABI,
         functionName: 'spin',
+        dataSuffix: BUILDER_DATA_SUFFIX,
       });
 
       showToast('Spin tx sent — waiting for confirmation…');
