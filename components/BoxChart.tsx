@@ -65,6 +65,8 @@ const DEFAULT_PRICE: Record<Market, number> = {
   gold: 2600,
   palladium: 1000,
   platinum: 950,
+  'us-oil-spot': 75,
+  'uk-oil-spot': 78,
 };
 const MARKET_LABEL: Record<Market, string> = {
   eth: 'ETH',
@@ -76,6 +78,8 @@ const MARKET_LABEL: Record<Market, string> = {
   gold: 'GOLD',
   palladium: 'PALL',
   platinum: 'PLAT',
+  'us-oil-spot': 'US OIL',
+  'uk-oil-spot': 'UK OIL',
 };
 /** Decimal places for price display (ARB is low so show 5) */
 const PRICE_DECIMALS: Record<Market, number> = {
@@ -88,6 +92,8 @@ const PRICE_DECIMALS: Record<Market, number> = {
   gold: 2,
   palladium: 2,
   platinum: 2,
+  'us-oil-spot': 2,
+  'uk-oil-spot': 2,
 };
 
 export function BoxChart({ width, height, betAmount, userAddress, onToast, onResult }: BoxChartProps) {

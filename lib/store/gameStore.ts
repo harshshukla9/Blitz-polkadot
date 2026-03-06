@@ -1,6 +1,17 @@
 import { create } from 'zustand';
 
-export type Market = 'eth' | 'btc' | 'sol' | 'bnb' | 'arb' | 'silver' | 'gold' | 'palladium' | 'platinum';
+export type Market =
+  | 'eth'
+  | 'btc'
+  | 'sol'
+  | 'bnb'
+  | 'arb'
+  | 'silver'
+  | 'gold'
+  | 'palladium'
+  | 'platinum'
+  | 'us-oil-spot'
+  | 'uk-oil-spot';
 
 const BLOCK_MS = 15 * 1000; // 15s per block (matches BoxChart grid)
 const MAX_HISTORY = 200;

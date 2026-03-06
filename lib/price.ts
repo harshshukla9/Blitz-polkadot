@@ -7,7 +7,9 @@ export type Market =
   | 'silver'
   | 'gold'
   | 'palladium'
-  | 'platinum';
+  | 'platinum'
+  | 'us-oil-spot'
+  | 'uk-oil-spot';
 
 export type CryptoMarket = 'eth' | 'btc' | 'sol' | 'bnb' | 'arb';
 
@@ -25,6 +27,8 @@ const PYTH_FEED_IDS: Record<Market, string> = {
   gold: '0x765d2ba906dbc32ca17cc11f5310a89e9ee1f6420508c63861f2f8ba4ee34bb2',
   palladium: '0x80367e9664197f37d89a07a804dffd2101c479c7c4e8490501bc9d9e1e7f9021',
   platinum: '0x398e4bbc7cbf89d6648c21e08019d878967677753b3096799595c78f805a34e5',
+  'us-oil-spot': '0x925ca92ff005ae943c158e3563f59698ce7e75c5a8c8dd43303a0a154887b3e6',
+  'uk-oil-spot': '0x27f0d5e09a830083e5491795cac9ca521399c8f7fd56240d09484b14e614d57a',
 };
 
 const COINGECKO_KEYS: Record<CryptoMarket, string> = {

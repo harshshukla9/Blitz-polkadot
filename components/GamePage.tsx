@@ -26,7 +26,12 @@ const MARKET_LABELS: Record<Market, string> = {
   gold: 'GOLD',
   palladium: 'PALL',
   platinum: 'PLAT',
+  'us-oil-spot': 'US OIL',
+  'uk-oil-spot': 'UK OIL',
 };
+const CRYPTO_MARKETS: Market[] = ['eth', 'btc', 'sol', 'bnb', 'arb'];
+const METAL_MARKETS: Market[] = ['silver', 'gold', 'palladium', 'platinum'];
+const COMMODITIES_MARKETS: Market[] = ['us-oil-spot', 'uk-oil-spot'];
 const BASESCAN_ADDRESS_URL = (addr: string) => `https://basescan.org/address/${addr}`;
 const SPIN_ZONE_SIZE = 45;
 const SPIN_RESULT_OFFSET_DEG = 22.5;
@@ -52,7 +57,7 @@ const SEGMENT_PRIZES: Record<number, number> = {
   8: 0.0001,
 };
 
-type AssetCategory = 'crypto' | 'metal';
+type AssetCategory = 'crypto' | 'metal' | 'commodities';
 const MIN_BET = 0.00001;
 
 function roundEth(n: number) {
@@ -300,7 +305,7 @@ function MarketSelector({
           type="button"
           onClick={() => {
             setAssetCategory('crypto');
-            if (!['eth', 'btc', 'sol', 'bnb', 'arb'].includes(market)) {
+            if (!CRYPTO_MARKETS.includes(market)) {
               setMarket('eth');
             }
           }}
@@ -316,7 +321,7 @@ function MarketSelector({
           type="button"
           onClick={() => {
             setAssetCategory('metal');
-            if (!['silver', 'gold', 'palladium', 'platinum'].includes(market)) {
+            if (!METAL_MARKETS.includes(market)) {
               setMarket('silver');
             }
           }}
@@ -327,6 +332,22 @@ function MarketSelector({
           }`}
         >
           Metals
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAssetCategory('commodities');
+            if (!COMMODITIES_MARKETS.includes(market)) {
+              setMarket('us-oil-spot');
+            }
+          }}
+          className={`flex-1 py-1 text-[10px] font-bold uppercase rounded border-2 transition-all ${
+            assetCategory === 'commodities'
+              ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
+              : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+          }`}
+        >
+          Commodities
         </button>
       </div>
       <div className="flex gap-1 flex-wrap">
@@ -377,8 +398,10 @@ export function GamePage() {
   } | null>(null);
   const [assetCategory, setAssetCategory] = useState<AssetCategory>('crypto');
   const visibleMarkets: Market[] = assetCategory === 'crypto'
-    ? ['eth', 'btc', 'sol', 'bnb', 'arb']
-    : ['silver', 'gold', 'palladium', 'platinum'];
+    ? CRYPTO_MARKETS
+    : assetCategory === 'metal'
+      ? METAL_MARKETS
+      : COMMODITIES_MARKETS;
   const [profileLoading, setProfileLoading] = useState(false);
   const [leaders, setLeaders] = useState<Leader[]>([]);
   const [loadingLeaders, setLoadingLeaders] = useState(false);
