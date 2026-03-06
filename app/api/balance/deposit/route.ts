@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { User } from '@/models/User';
-import { createPublicClient, http, formatEther } from 'viem';
+import { createPublicClient, http, formatEther, decodeEventLog } from 'viem';
 import { base } from 'viem/chains';
-import { contractAddress } from '@/lib/contract';
+import { contractAddress, contractABI } from '@/lib/contract';
 
 const TREASURY = contractAddress.toLowerCase();
 
@@ -29,16 +29,44 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Transaction failed on-chain' }, { status: 400 });
     }
 
-    const tx = await client.getTransaction({ hash: txHash as `0x${string}` });
-    const toAddr = tx.to?.toLowerCase();
-    if (!toAddr || toAddr !== TREASURY) {
-      return NextResponse.json({ error: 'Transaction not sent to Blitz treasury contract' }, { status: 400 });
-    }
-    if (tx.from.toLowerCase() !== address) {
-      return NextResponse.json({ error: 'Transaction sender mismatch' }, { status: 400 });
+    // Prefer EthDeposited event so we support deposits that arrive via internal calls
+    let ethAmount = 0;
+    for (const log of receipt.logs) {
+      if (log.address?.toLowerCase() !== TREASURY) continue;
+      try {
+        const decoded = decodeEventLog({
+          abi: contractABI,
+          data: log.data,
+          topics: log.topics,
+        });
+        if (decoded.eventName === 'EthDeposited' && decoded.args) {
+          const { user, amount } = decoded.args as unknown as { user: string; amount: bigint };
+          if (user.toLowerCase() === address) {
+            ethAmount = Number(formatEther(amount));
+            break;
+          }
+        }
+      } catch {
+        // ignore non-matching logs
+      }
     }
 
-    const ethAmount = Number(formatEther(tx.value));
+    // Fallback: direct simple transfer to treasury contract
+    if (ethAmount <= 0) {
+      const tx = await client.getTransaction({ hash: txHash as `0x${string}` });
+      if (tx.from.toLowerCase() !== address) {
+        return NextResponse.json({ error: 'Transaction sender mismatch' }, { status: 400 });
+      }
+      const toAddr = tx.to?.toLowerCase();
+      if (!toAddr || toAddr !== TREASURY) {
+        return NextResponse.json(
+          { error: 'Transaction not sent to Blitz treasury contract or no EthDeposited event' },
+          { status: 400 }
+        );
+      }
+      ethAmount = Number(formatEther(tx.value));
+    }
+
     if (ethAmount <= 0) {
       return NextResponse.json({ error: 'Zero value transaction' }, { status: 400 });
     }
