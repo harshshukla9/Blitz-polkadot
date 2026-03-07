@@ -11,7 +11,17 @@ export type Market =
   | 'palladium'
   | 'platinum'
   | 'us-oil-spot'
-  | 'uk-oil-spot';
+  | 'uk-oil-spot'
+  | 'aapl'
+  | 'msft'
+  | 'nvda'
+  | 'amzn'
+  | 'googl'
+  | 'meta'
+  | 'tsla'
+  | 'jpm'
+  | 'unh'
+  | 'jnj';
 
 const BLOCK_MS = 15 * 1000; // 15s per block (matches BoxChart grid)
 const MAX_HISTORY = 200;

@@ -6,7 +6,7 @@ import { parseEther, formatEther, type Address } from 'viem';
 import { useAppKit } from '@reown/appkit/react';
 import { useGameStore } from '@/lib/store/gameStore';
 import type { Market } from '@/lib/store/gameStore';
-import { fetchPrice } from '@/lib/price';
+import { fetchPrice, EQUITY_MARKETS, isMarketOpen, getMarketOpenCountdownForMarket, getMarketHoursLabel } from '@/lib/price';
 import { baseMainnet } from '@/config/chains';
 import { useFrame } from '@/components/farcaster-provider';
 import { ShareToFarcaster } from '@/components/ShareToFarcaster';
@@ -28,6 +28,16 @@ const MARKET_LABELS: Record<Market, string> = {
   platinum: 'PLAT',
   'us-oil-spot': 'US OIL',
   'uk-oil-spot': 'UK OIL',
+  aapl: 'AAPL',
+  msft: 'MSFT',
+  nvda: 'NVDA',
+  amzn: 'AMZN',
+  googl: 'GOOGL',
+  meta: 'META',
+  tsla: 'TSLA',
+  jpm: 'JPM',
+  unh: 'UNH',
+  jnj: 'JNJ',
 };
 const CRYPTO_MARKETS: Market[] = ['eth', 'btc', 'sol', 'bnb', 'arb'];
 const METAL_MARKETS: Market[] = ['silver', 'gold', 'palladium', 'platinum'];
@@ -57,7 +67,7 @@ const SEGMENT_PRIZES: Record<number, number> = {
   8: 0.0001,
 };
 
-type AssetCategory = 'crypto' | 'metal' | 'commodities';
+type AssetCategory = 'crypto' | 'metal' | 'commodities' | 'equity';
 const MIN_BET = 0.00001;
 
 function roundEth(n: number) {
@@ -349,6 +359,22 @@ function MarketSelector({
         >
           Commodities
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAssetCategory('equity');
+            if (!(EQUITY_MARKETS as readonly Market[]).includes(market)) {
+              setMarket('aapl');
+            }
+          }}
+          className={`flex-1 py-1 text-[10px] font-bold uppercase rounded border-2 transition-all ${
+            assetCategory === 'equity'
+              ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
+              : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+          }`}
+        >
+          Stocks
+        </button>
       </div>
       <div className="flex gap-1 flex-wrap">
         {visibleMarkets.map((m) => (
@@ -401,7 +427,9 @@ export function GamePage() {
     ? CRYPTO_MARKETS
     : assetCategory === 'metal'
       ? METAL_MARKETS
-      : COMMODITIES_MARKETS;
+      : assetCategory === 'equity'
+        ? EQUITY_MARKETS
+        : COMMODITIES_MARKETS;
   const [profileLoading, setProfileLoading] = useState(false);
   const [leaders, setLeaders] = useState<Leader[]>([]);
   const [loadingLeaders, setLoadingLeaders] = useState(false);
@@ -419,6 +447,7 @@ export function GamePage() {
   const [spinTxHash, setSpinTxHash] = useState<string | null>(null);
   const [spinsLeftOverride, setSpinsLeftOverride] = useState<number | null>(null);
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
+  const [, setMarketCountdownTick] = useState(0);
 
   const HISTORY_PAGE_SIZE = 20;
   const { context, actions } = useFrame();
@@ -490,6 +519,14 @@ export function GamePage() {
       return () => clearTimeout(t);
     }
   }, []);
+
+  // Refresh market countdown every minute when viewing equity, metal, or commodity
+  useEffect(() => {
+    const hasHours = (EQUITY_MARKETS as readonly Market[]).includes(market) || METAL_MARKETS.includes(market) || COMMODITIES_MARKETS.includes(market);
+    if (!hasHours) return;
+    const id = setInterval(() => setMarketCountdownTick((t) => t + 1), 60_000);
+    return () => clearInterval(id);
+  }, [market]);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
@@ -1545,7 +1582,19 @@ export function GamePage() {
 
         {/* ── GAME TAB ── */}
         {tab === 'game' && (
-          <div className="flex-1 min-h-0 flex flex-col md:flex-row">
+          <div className="flex-1 min-h-0 flex flex-col">
+            {/* Market closed countdown (equity / metals / commodities) */}
+            {!isMarketOpen(market) && (
+              <div className="shrink-0 bg-amber-100 border-b-2 border-amber-400 px-3 py-2 text-center">
+                <p className="text-[11px] font-bold text-amber-900">
+                  Market closed · {getMarketOpenCountdownForMarket(market)}
+                </p>
+                <p className="text-[10px] text-amber-800 mt-0.5">
+                  {getMarketHoursLabel(market)}
+                </p>
+              </div>
+            )}
+            <div className="flex-1 min-h-0 flex flex-col md:flex-row">
             <div className="flex-1 min-h-0 flex flex-col md:basis-2/3 md:max-w-[66.6667%]">
               <ChartArea
                 betAmount={betAmount}
@@ -1611,6 +1660,7 @@ export function GamePage() {
                 </div>
               </div>
             </aside>
+            </div>
           </div>
         )}
 

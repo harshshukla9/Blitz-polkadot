@@ -5,6 +5,7 @@ import * as d3Shape from 'd3-shape';
 import { useGameStore } from '@/lib/store/gameStore';
 import type { Market } from '@/lib/store/gameStore';
 import { playWinSound, playLoseSound, playSelectSound } from '@/lib/sounds';
+import { isMarketOpen, getMarketHoursLabel } from '@/lib/price';
 
 const BLOCK_MS = 15 * 1000;
 
@@ -67,6 +68,16 @@ const DEFAULT_PRICE: Record<Market, number> = {
   platinum: 950,
   'us-oil-spot': 75,
   'uk-oil-spot': 78,
+  aapl: 230,
+  msft: 420,
+  nvda: 140,
+  amzn: 200,
+  googl: 180,
+  meta: 580,
+  tsla: 250,
+  jpm: 200,
+  unh: 550,
+  jnj: 155,
 };
 const MARKET_LABEL: Record<Market, string> = {
   eth: 'ETH',
@@ -80,6 +91,16 @@ const MARKET_LABEL: Record<Market, string> = {
   platinum: 'PLAT',
   'us-oil-spot': 'US OIL',
   'uk-oil-spot': 'UK OIL',
+  aapl: 'AAPL',
+  msft: 'MSFT',
+  nvda: 'NVDA',
+  amzn: 'AMZN',
+  googl: 'GOOGL',
+  meta: 'META',
+  tsla: 'TSLA',
+  jpm: 'JPM',
+  unh: 'UNH',
+  jnj: 'JNJ',
 };
 /** Decimal places for price display (ARB is low so show 5) */
 const PRICE_DECIMALS: Record<Market, number> = {
@@ -94,6 +115,16 @@ const PRICE_DECIMALS: Record<Market, number> = {
   platinum: 2,
   'us-oil-spot': 2,
   'uk-oil-spot': 2,
+  aapl: 2,
+  msft: 2,
+  nvda: 2,
+  amzn: 2,
+  googl: 2,
+  meta: 2,
+  tsla: 2,
+  jpm: 2,
+  unh: 2,
+  jnj: 2,
 };
 
 export function BoxChart({ width, height, betAmount, userAddress, onToast, onResult }: BoxChartProps) {
@@ -354,6 +385,10 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
 
   const handleCellClick = useCallback(async (cell: Cell) => {
     if (cell.status !== 'future' || !userAddress) return;
+    if (!isMarketOpen(market)) {
+      onToast(`Market closed. ${getMarketHoursLabel(market)}`);
+      return;
+    }
     const amount = parseFloat(betAmount) || balance;
     if (!(amount > 0)) { onToast('Deposit ETH first!'); return; }
     if (balance < amount) { onToast('Insufficient balance'); return; }
@@ -371,7 +406,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
       playSelectSound();
       onToast(`Bet ${amount} ETH × ${cell.multiplier.toFixed(2)}x`);
     }
-  }, [betAmount, balance, userAddress, placeBoxBet, onToast]);
+  }, [market, betAmount, balance, userAddress, placeBoxBet, onToast]);
 
   if (!scales) {
     return (
@@ -520,7 +555,8 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
         {cells.filter((cell) => cell.x >= (scales?.axisWidth ?? 56)).map((cell) => {
         const bet = cellBets.get(cell.id);
         const hasBet = !!bet;
-        const canTap = cell.status === 'future' && !!userAddress && priceReady;
+        const marketClosed = !isMarketOpen(market);
+        const canTap = cell.status === 'future' && !!userAddress && priceReady && !marketClosed;
         const displayMultiplier = hasBet && bet ? bet.multiplier : cell.multiplier;
         const betAmt = parseFloat(betAmount) || 0;
         const potentialWin = betAmt > 0 ? (hasBet && bet ? bet.amount * bet.multiplier : betAmt * cell.multiplier) : 0;
@@ -565,13 +601,14 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
               type="button"
               disabled={!canTap}
               onClick={() => handleCellClick(cell)}
+              title={marketClosed ? `Market closed. ${getMarketHoursLabel(market)}` : undefined}
               className="absolute inset-0 flex flex-col items-center justify-center font-bold transition-all w-full h-full gap-0"
               style={{
                 backgroundColor: bg,
                 border: bd,
                 fontSize: isMobile ? 10 : 12,
                 color: txtColor,
-                cursor: canTap ? 'pointer' : 'default',
+                cursor: canTap ? 'pointer' : marketClosed ? 'not-allowed' : 'default',
               }}
             >
               {hasBet ? (
