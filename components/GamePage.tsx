@@ -22,6 +22,13 @@ const MARKET_LABELS: Record<Market, string> = {
   sol: 'SOL',
   bnb: 'BNB',
   arb: 'ARB',
+  doge: 'DOGE',
+  xrp: 'XRP',
+  avax: 'AVAX',
+  link: 'LINK',
+  dot: 'DOT',
+  ada: 'ADA',
+  mon: 'MON',
   silver: 'SILVER',
   gold: 'GOLD',
   palladium: 'PALL',
@@ -39,7 +46,7 @@ const MARKET_LABELS: Record<Market, string> = {
   unh: 'UNH',
   jnj: 'JNJ',
 };
-const CRYPTO_MARKETS: Market[] = ['eth', 'btc', 'sol', 'bnb', 'arb'];
+const CRYPTO_MARKETS: Market[] = ['eth', 'btc', 'sol', 'bnb', 'arb', 'doge', 'xrp', 'avax', 'link', 'dot', 'ada', 'mon'];
 const METAL_MARKETS: Market[] = ['silver', 'gold', 'palladium', 'platinum'];
 const COMMODITIES_MARKETS: Market[] = ['us-oil-spot', 'uk-oil-spot'];
 const BASESCAN_ADDRESS_URL = (addr: string) => `https://basescan.org/address/${addr}`;
