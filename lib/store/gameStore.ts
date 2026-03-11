@@ -42,6 +42,7 @@ export interface BoxBet {
   priceBottom: number;
   roundTimestamp: number;
   status: 'active';
+  source: 'main' | 'flywheel';
 }
 
 export interface PricePoint {
@@ -54,7 +55,14 @@ interface GameState {
   currentPrice: number;
   priceHistory: PricePoint[];
   activeBets: BoxBet[];
+  // Total in-app balance (deposits + rewards).
   balance: number;
+  // Portion of balance that comes from non-withdrawable rewards (daily spins).
+  freeSpinBalance: number;
+  // Balance that can be withdrawn on-chain (balance - freeSpinBalance, never negative).
+  withdrawableBalance: number;
+  // Which balance the user wants to bet from.
+  betSource: 'main' | 'flywheel';
   isLoadingBalance: boolean;
   error: string | null;
   history: Array<{
@@ -76,6 +84,7 @@ interface GameState {
     priceBottom: number;
     roundTimestamp: number;
     multiplier: number;
+    source: 'main' | 'flywheel';
   }) => Promise<{ betId: string; remainingBalance: number } | null>;
   resolveBets: (currentPrice: number, userAddress: string) => Promise<void>;
   fetchBalance: (address: string) => Promise<void>;
@@ -83,6 +92,7 @@ interface GameState {
   setBalance: (v: number) => void;
   addToHistory: (entry: { betId: string; amount: number; multiplier: number; won: boolean; payout: number; createdAt: number }) => void;
   clearError: () => void;
+  setBetSource: (source: 'main' | 'flywheel') => void;
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -91,6 +101,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   priceHistory: [],
   activeBets: [],
   balance: 0,
+  freeSpinBalance: 0,
+  withdrawableBalance: 0,
+  betSource: 'main',
   isLoadingBalance: false,
   error: null,
   history: [],
@@ -112,13 +125,13 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   placeBoxBet: async (params) => {
-    const { userAddress, amount, cellId, priceTop, priceBottom, roundTimestamp, multiplier } = params;
+    const { userAddress, amount, cellId, priceTop, priceBottom, roundTimestamp, multiplier, source } = params;
     set({ error: null });
     try {
       const res = await fetch('/api/balance/bet', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userAddress, amount }),
+        body: JSON.stringify({ userAddress, amount, source }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -134,6 +147,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         priceBottom,
         roundTimestamp,
         status: 'active',
+        source,
       };
       set((s) => ({
         activeBets: [...s.activeBets, bet],
@@ -236,7 +250,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       const res = await fetch(`/api/balance/${address}`);
       const data = await res.json();
-      if (res.ok) set({ balance: data.balance ?? 0 });
+      if (res.ok) {
+        const balance = Number(data.balance ?? 0);
+        const freeSpinBalance = Number(data.freeSpinBalance ?? 0);
+        const withdrawableBalance = Number(
+          data.withdrawableBalance ?? Math.max(0, balance - freeSpinBalance)
+        );
+        set({ balance, freeSpinBalance, withdrawableBalance });
+      }
     } catch (_) {
       set({ error: 'Failed to fetch balance' });
     } finally {
@@ -264,7 +285,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     } catch (_) {}
   },
 
-  setBalance: (v: number) => set({ balance: v }),
+  setBalance: (v: number) =>
+    set((s) => {
+      const balance = v;
+      const freeSpinBalance = s.freeSpinBalance ?? 0;
+      const withdrawableBalance = Math.max(0, balance - freeSpinBalance);
+      return { balance, withdrawableBalance };
+    }),
 
   addToHistory: (entry) => {
     set((s) => ({
@@ -273,4 +300,6 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  setBetSource: (source: 'main' | 'flywheel') => set({ betSource: source }),
 }));

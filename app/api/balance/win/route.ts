@@ -5,9 +5,16 @@ import { User } from '@/models/User';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userAddress, winAmount, betId } = body;
-    const address = (userAddress as string)?.toLowerCase();
+    const { userAddress, winAmount, betId, betAmount, source } = body as {
+      userAddress?: string;
+      winAmount?: number | string;
+      betId?: string;
+      betAmount?: number | string;
+      source?: 'main' | 'flywheel';
+    };
+    const address = (userAddress as string | undefined)?.toLowerCase();
     const amount = Number(winAmount);
+    const stake = Number(betAmount ?? 0);
     if (!address || !(amount > 0)) {
       return NextResponse.json(
         { error: 'Missing or invalid userAddress, winAmount' },
@@ -15,9 +22,23 @@ export async function POST(request: NextRequest) {
       );
     }
     await connectDB();
+    let update: Record<string, unknown>;
+    if (source === 'flywheel' && stake > 0) {
+      // Flywheel bet: principal comes back to flywheel, profit goes to main.
+      update = {
+        $inc: { balance: amount, freeSpinBalance: stake },
+        $set: { updatedAt: new Date() },
+      };
+    } else {
+      // Default: credit all winnings to main balance.
+      update = {
+        $inc: { balance: amount },
+        $set: { updatedAt: new Date() },
+      };
+    }
     const user = await User.findOneAndUpdate(
       { address },
-      { $inc: { balance: amount }, $set: { updatedAt: new Date() } },
+      update,
       { upsert: true, new: true }
     );
     return NextResponse.json({

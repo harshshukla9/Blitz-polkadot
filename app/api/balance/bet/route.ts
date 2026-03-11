@@ -5,27 +5,58 @@ import { User } from '@/models/User';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userAddress, amount } = body;
-    const address = (userAddress as string)?.toLowerCase();
+    const { userAddress, amount, source } = body as {
+      userAddress?: string;
+      amount?: number | string;
+      source?: 'main' | 'flywheel';
+    };
+    const address = (userAddress as string | undefined)?.toLowerCase();
     const betAmount = Number(amount);
-    if (!address || !(betAmount > 0)) {
+    if (!address || !(betAmount > 0) || (source !== 'main' && source !== 'flywheel')) {
       return NextResponse.json(
-        { error: 'Missing or invalid userAddress, amount' },
+        { error: 'Missing or invalid userAddress, amount, or source' },
         { status: 400 }
       );
     }
     await connectDB();
-    const user = await User.findOne({ address });
-    const currentBalance = user ? user.balance : 0;
-    if (currentBalance < betAmount) {
-      return NextResponse.json(
-        { error: 'Insufficient balance' },
-        { status: 400 }
-      );
+    const user = await User.findOne({ address }).lean() as {
+      balance: number;
+      freeSpinBalance?: number;
+    } | null;
+    const balance = Number(user?.balance ?? 0);
+    const freeSpinBalance = Number(user?.freeSpinBalance ?? 0);
+    const withdrawableBalance = Math.max(0, balance - freeSpinBalance);
+
+    if (source === 'main') {
+      if (withdrawableBalance < betAmount) {
+        return NextResponse.json(
+          { error: 'Insufficient main balance' },
+          { status: 400 }
+        );
+      }
+    } else {
+      // flywheel
+      if (freeSpinBalance < betAmount) {
+        return NextResponse.json(
+          { error: 'Insufficient flywheel balance' },
+          { status: 400 }
+        );
+      }
     }
+
+    const inc: Record<string, number> = { balance: -betAmount };
+    if (source === 'flywheel') {
+      inc.freeSpinBalance = -betAmount;
+    }
+
     const updated = await User.findOneAndUpdate(
-      { address, balance: { $gte: betAmount } },
-      { $inc: { balance: -betAmount }, $set: { updatedAt: new Date() } },
+      {
+        address,
+        ...(source === 'main'
+          ? { balance: { $gte: betAmount }, $expr: { $gte: [{ $subtract: ['$balance', '$freeSpinBalance'] }, betAmount] } }
+          : { freeSpinBalance: { $gte: betAmount } }),
+      },
+      { $inc: inc, $set: { updatedAt: new Date() } },
       { new: true }
     );
     if (!updated) {

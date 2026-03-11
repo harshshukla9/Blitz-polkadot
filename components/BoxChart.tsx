@@ -27,6 +27,7 @@ interface CellBetLocal {
   betId: string;
   amount: number;
   multiplier: number;
+  source: 'main' | 'flywheel';
 }
 
 interface BetResult {
@@ -155,6 +156,9 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
   const priceHistory = useGameStore((s) => s.priceHistory);
   const activeBets = useGameStore((s) => s.activeBets);
   const balance = useGameStore((s) => s.balance);
+  const freeSpinBalance = useGameStore((s) => s.freeSpinBalance);
+  const withdrawableBalance = useGameStore((s) => s.withdrawableBalance);
+  const betSource = useGameStore((s) => s.betSource);
   const placeBoxBet = useGameStore((s) => s.placeBoxBet);
   const fetchBalance = useGameStore((s) => s.fetchBalance);
 
@@ -180,6 +184,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
           betId: b.betId,
           amount: b.amount,
           multiplier: b.multiplier,
+          source: b.source,
         });
       });
     return m;
@@ -343,7 +348,13 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
           fetch('/api/balance/win', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userAddress, winAmount: payout, betId: bet.betId }),
+          body: JSON.stringify({
+            userAddress,
+            winAmount: payout,
+            betId: bet.betId,
+            betAmount: bet.amount,
+            source: bet.source,
+          }),
           })
             .then(() => fetchBalance(userAddress))
             .catch(() => {});
@@ -410,9 +421,18 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
       onToast(`Market closed. ${getMarketHoursLabel(market)}`);
       return;
     }
-    const amount = parseFloat(betAmount) || balance;
+    const available =
+      betSource === 'flywheel' ? freeSpinBalance : withdrawableBalance;
+    const amount = parseFloat(betAmount) || available;
     if (!(amount > 0)) { onToast('Deposit ETH first!'); return; }
-    if (balance < amount) { onToast('Insufficient balance'); return; }
+    if (available < amount) {
+      onToast(
+        betSource === 'flywheel'
+          ? 'Insufficient flywheel balance'
+          : 'Insufficient main balance'
+      );
+      return;
+    }
 
     const result = await placeBoxBet({
       userAddress, amount,
@@ -421,6 +441,7 @@ export function BoxChart({ width, height, betAmount, userAddress, onToast, onRes
       priceBottom: cell.priceBottom,
       roundTimestamp: cell.roundTimestamp,
       multiplier: cell.multiplier,
+      source: betSource,
     });
 
     if (result) {

@@ -197,7 +197,9 @@ function ChartArea({
 function BetPanel({
   betAmount,
   setBetAmount,
-  balance,
+  mainBalance,
+  flywheelBalance,
+  source,
   isLoadingBalance,
   hasWallet,
   roundEth,
@@ -205,28 +207,31 @@ function BetPanel({
 }: {
   betAmount: string;
   setBetAmount: (v: string) => void;
-  balance: number;
+  mainBalance: number;
+  flywheelBalance: number;
+  source: 'main' | 'flywheel';
   isLoadingBalance: boolean;
   hasWallet: boolean;
   roundEth: (n: number) => number;
   openDeposit: () => void;
 }) {
+  const balance = source === 'flywheel' ? flywheelBalance : mainBalance;
   const num = parseFloat(betAmount) || 0;
   const noBalance = !hasWallet || balance <= 0;
   const maxBalance = roundEth(balance);
   const canHalf = hasWallet && balance >= MIN_BET && num > MIN_BET;
   const canDouble = hasWallet && balance >= MIN_BET && num > 0 && num < balance;
-  const placeholder = !hasWallet || noBalance ? '' : isLoadingBalance ? '…' : maxBalance.toFixed(6);
+  const placeholder = !hasWallet || noBalance ? '' : isLoadingBalance ? '…' : maxBalance.toFixed(5);
 
   const onHalf = () => {
     if (!canHalf) return;
     const next = Math.max(MIN_BET, roundEth(Math.min(num / 2, balance)));
-    setBetAmount(next.toFixed(6));
+    setBetAmount(next.toFixed(5));
   };
   const onDouble = () => {
     if (!canDouble) return;
     const next = roundEth(Math.min(num * 2, balance));
-    setBetAmount(next.toFixed(6));
+    setBetAmount(next.toFixed(5));
   };
 
   return (
@@ -246,7 +251,7 @@ function BetPanel({
               step="0.00001"
               value={betAmount}
               placeholder={placeholder}
-              title={`Max balance: ${maxBalance.toFixed(6)} ETH`}
+              title={`Max balance: ${maxBalance.toFixed(5)} ETH`}
               onChange={e => setBetAmount(e.target.value)}
               className="neo-input w-20 sm:w-24 text-xs !py-1.5"
             />
@@ -296,7 +301,7 @@ function BetPanel({
           ? 'Connect wallet to play'
           : noBalance
             ? 'Deposit ETH to bet'
-            : `Max: ${balance.toFixed(6)} ETH · Tap a box to bet`}
+            : `Max: ${balance.toFixed(5)} ETH · Tap a box to bet`}
       </p>
     </div>
   );
@@ -460,6 +465,8 @@ export function GamePage() {
   const { context, actions } = useFrame();
 
   const balance = useGameStore((s) => s.balance);
+  const freeSpinBalance = useGameStore((s) => s.freeSpinBalance);
+  const withdrawableBalance = useGameStore((s) => s.withdrawableBalance);
   const isLoadingBalance = useGameStore((s) => s.isLoadingBalance);
   const error = useGameStore((s) => s.error);
   const history = useGameStore((s) => s.history);
@@ -467,6 +474,8 @@ export function GamePage() {
   const activeBets = useGameStore((s) => s.activeBets);
   const market = useGameStore((s) => s.market);
   const setMarket = useGameStore((s) => s.setMarket);
+  const betSource = useGameStore((s) => s.betSource);
+  const setBetSource = useGameStore((s) => s.setBetSource);
   const setPrice = useGameStore((s) => s.setPrice);
   const fetchBalance = useGameStore((s) => s.fetchBalance);
   const fetchHistory = useGameStore((s) => s.fetchHistory);
@@ -494,9 +503,10 @@ export function GamePage() {
     ? spinsLeftOverride
     : spinsLeftRaw !== undefined ? Number(spinsLeftRaw) : null;
   const contractBalanceEth =
-    contractBalanceWei != null ? Number(formatEther(contractBalanceWei as bigint)) : balance;
-  const maxWithdraw = roundEth(Math.min(balance, contractBalanceEth));
-  const contractShortfall = contractBalanceEth + 1e-12 < balance;
+    contractBalanceWei != null ? Number(formatEther(contractBalanceWei as bigint)) : withdrawableBalance;
+  // Max withdraw is limited by on-chain contract ETH and withdrawable main balance (excludes flywheel).
+  const maxWithdraw = roundEth(Math.min(withdrawableBalance, contractBalanceEth));
+  const contractShortfall = contractBalanceEth + 1e-12 < withdrawableBalance;
   const walletBalanceData = walletBalanceWei !== null;
   const walletBalanceEth = walletBalanceWei != null ? Number(formatEther(walletBalanceWei)) : 0;
 
@@ -1163,9 +1173,18 @@ export function GamePage() {
       {connectedAddress && (
         <div className="shrink-0 bg-white border-b-4 border-black px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-y-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold text-black text-xs uppercase tracking-wide">Balance</span>
-            <span className="font-extrabold text-[#0000ff] text-sm">{isLoadingBalance ? '···' : balance.toFixed(6)}</span>
-            <span className="neo-badge bg-[#0000ff] text-white text-[8px] font-bold px-1.5 py-0.5">ETH</span>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-black text-xs uppercase tracking-wide">Main Balance</span>
+                <span className="font-extrabold text-[#0000ff] text-sm">
+                  {isLoadingBalance ? '···' : withdrawableBalance.toFixed(6)}
+                </span>
+                <span className="neo-badge bg-[#0000ff] text-white text-[8px] font-bold px-1.5 py-0.5">ETH</span>
+              </div>
+              <span className="text-[10px] font-bold text-gray-500">
+                Flywheel: {isLoadingBalance ? '···' : freeSpinBalance.toFixed(6)} ETH
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <a
@@ -1351,6 +1370,60 @@ export function GamePage() {
               </div>
             </div>
 
+            {/* Flywheel balance + explanation */}
+            <div className="bg-white border-b-2 border-black px-4 py-3 text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <div className="flex flex-wrap gap-2">
+                  <span className="neo-badge bg-[#0000ff] text-white text-[10px] font-bold px-2 py-0.5">
+                    Main: {withdrawableBalance.toFixed(6)} ETH
+                  </span>
+                  <span className="neo-badge bg-white text-[#0000ff] border border-[#0000ff] text-[10px] font-bold px-2 py-0.5">
+                    Flywheel: {freeSpinBalance.toFixed(6)} ETH
+                  </span>
+                </div>
+                {/* Mobile bet source toggle */}
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBetSource('main');
+                      if (withdrawableBalance > 0) {
+                        setBetAmount(roundEth(withdrawableBalance).toFixed(5));
+                      }
+                    }}
+                    className={`neo-btn px-2 py-1 text-[9px] font-extrabold border-2 border-black ${
+                      betSource === 'main'
+                        ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                        : 'bg-white text-black'
+                    }`}
+                  >
+                    Play Main
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBetSource('flywheel');
+                      if (freeSpinBalance > 0) {
+                        setBetAmount(roundEth(freeSpinBalance).toFixed(5));
+                      }
+                    }}
+                    className={`neo-btn px-2 py-1 text-[9px] font-extrabold border-2 border-black ${
+                      betSource === 'flywheel'
+                        ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                        : 'bg-white text-black'
+                    }`}
+                  >
+                    Play Flywheel
+                  </button>
+                </div>
+              </div>
+              <p className="mt-1.5 text-gray-700 font-semibold leading-snug">
+                Flywheel balance is free ETH from spins. You can bet with it, but only the <span className="font-extrabold text-[#0000ff]">profit</span> you make
+                becomes withdrawable. Example: main 2 ETH + flywheel 1 ETH → win 1.5× with flywheel = main 2.5 ETH, flywheel stays 1 ETH; lose and your flywheel
+                drops to 0 ETH.
+              </p>
+            </div>
+
             <div className="bg-[#0000ff] text-white border-b-2 border-black text-center text-[11px] font-bold min-h-[48px] flex items-center justify-center px-4 py-3">
               {spinsLeft !== null && spinsLeft <= 0
                 ? 'No spins left today — come back tomorrow!'
@@ -1422,7 +1495,9 @@ export function GamePage() {
             <BetPanel
               betAmount={betAmount}
               setBetAmount={setBetAmount}
-              balance={balance}
+              mainBalance={withdrawableBalance}
+              flywheelBalance={freeSpinBalance}
+              source={betSource}
               isLoadingBalance={isLoadingBalance}
               hasWallet={!!connectedAddress}
               roundEth={roundEth}
@@ -1512,7 +1587,10 @@ export function GamePage() {
         >
           <div className="neo-card bg-white border-2 border-black w-full max-w-xs p-4 space-y-3" onClick={e => e.stopPropagation()}>
             <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Withdraw ETH</h2>
-            <p className="text-[10px] text-gray-600 font-bold">Request is signed by server; you claim on-chain. Your balance: {balance.toFixed(6)} ETH · Contract: {contractBalanceEth.toFixed(6)} ETH</p>
+            <p className="text-[10px] text-gray-600 font-bold">
+              Request is signed by server; you claim on-chain.
+              Main withdrawable: {withdrawableBalance.toFixed(6)} ETH · Flywheel: {freeSpinBalance.toFixed(6)} ETH · Contract: {contractBalanceEth.toFixed(6)} ETH
+            </p>
             {contractShortfall && (
               <div className="bg-[#0000ff]/10 border-2 border-black shadow-[2px_2px_0px_#000] px-3 py-2 text-[10px] font-bold text-black">
                 We&apos;re growing - we&apos;re on it. Right now you can withdraw up to {maxWithdraw.toFixed(6)} ETH until the next cleanup. Thanks for your patience.
@@ -1618,11 +1696,55 @@ export function GamePage() {
                 setMarket={setMarket}
                 visibleMarkets={visibleMarkets}
               />
+              {/* Bet source selector (Main vs Flywheel) */}
+              <div className="shrink-0 px-1 pb-1">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[10px] font-bold text-gray-600 uppercase tracking-wide">
+                    Play from
+                  </span>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBetSource('main');
+                        if (withdrawableBalance > 0) {
+                          setBetAmount(roundEth(withdrawableBalance).toFixed(5));
+                        }
+                      }}
+                      className={`neo-btn px-2 py-1 text-[10px] font-extrabold border-2 border-black ${
+                        betSource === 'main'
+                          ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                          : 'bg-white text-black'
+                      }`}
+                    >
+                      Main ({withdrawableBalance.toFixed(3)} ETH)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBetSource('flywheel');
+                        if (freeSpinBalance > 0) {
+                          setBetAmount(roundEth(freeSpinBalance).toFixed(5));
+                        }
+                      }}
+                      className={`neo-btn px-2 py-1 text-[10px] font-extrabold border-2 border-black ${
+                        betSource === 'flywheel'
+                          ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                          : 'bg-white text-black'
+                      }`}
+                    >
+                      Flywheel ({freeSpinBalance.toFixed(3)} ETH)
+                    </button>
+                  </div>
+                </div>
+              </div>
               <div className="shrink-0">
                 <BetPanel
                   betAmount={betAmount}
                   setBetAmount={setBetAmount}
-                  balance={balance}
+                  mainBalance={withdrawableBalance}
+                  flywheelBalance={freeSpinBalance}
+                  source={betSource}
                   isLoadingBalance={isLoadingBalance}
                   hasWallet={!!connectedAddress}
                   roundEth={roundEth}
