@@ -14,6 +14,7 @@ import { contractAddress, contractABI, BASESCAN_TX_URL, dailySpinContractAddress
 import { BUILDER_DATA_SUFFIX } from '@/lib/builderCode';
 import { BoxChart } from '@/components/BoxChart';
 import type { ShareResult } from '@/components/BoxChart';
+import { PredictionArena } from '@/components/PredictionArena';
 import { publicClient } from '@/lib/viem';
 
 const MARKET_LABELS: Record<Market, string> = {
@@ -132,7 +133,7 @@ function AnimatedValue({
   return <span className={className}>{formatted}{suffix}</span>;
 }
 
-type Tab = 'game' | 'ranks' | 'history' | 'profile';
+type Tab = 'game' | 'arena' | 'ranks' | 'history' | 'profile';
 
 interface Leader {
   rank: number;
@@ -1665,6 +1666,13 @@ export function GamePage() {
       {/* ═══════════════ TAB CONTENT ═══════════════ */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-20 sm:pb-24">
 
+        {/* ── ARENA TAB (Quick Prediction) ── */}
+        {tab === 'arena' && (
+          <div className="flex-1 min-h-0 relative">
+            <PredictionArena userAddress={connectedAddress} />
+          </div>
+        )}
+
         {/* ── GAME TAB ── */}
         {tab === 'game' && (
           <div className="flex-1 min-h-0 flex flex-col">
@@ -2095,6 +2103,7 @@ export function GamePage() {
             </>
           )}
           <TabBtn active={tab === 'game'} icon="🎮" onClick={() => setTab('game')} />
+          <TabBtn active={tab === 'arena'} icon="🎯" onClick={() => setTab('arena')} />
           <TabBtn active={tab === 'ranks'} icon="🏆" onClick={() => setTab('ranks')} />
           <TabBtn active={tab === 'history'} icon="📜" onClick={() => setTab('history')} />
           <TabBtn active={tab === 'profile'} icon="👤" onClick={() => setTab('profile')} />
