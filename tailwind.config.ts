@@ -13,6 +13,15 @@ const config: Config = {
         "gradient-conic":
           "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
       },
+      colors: {
+        "dot-pink": "#E6007A",
+        "dot-dark": "#0e0715",
+        "dot-purple": "#552BBF",
+        "dot-light": "#F7F3FD",
+      },
+      fontFamily: {
+        unbounded: ["Unbounded", "sans-serif"],
+      },
     },
   },
   plugins: [],

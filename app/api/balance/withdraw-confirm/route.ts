@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB, isMongoConnectionError, clearConnectionCache } from '@/lib/db';
 import { User } from '@/models/User';
-import { createPublicClient, http } from 'viem';
-import { base } from 'viem/chains';
-
-const client = createPublicClient({
-  chain: base,
-  transport: http('https://mainnet.base.org'),
-});
+import { publicClient } from '@/lib/viem';
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,7 +15,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const receipt = await client.getTransactionReceipt({ hash: txHash as `0x${string}` });
+    const receipt = await publicClient.getTransactionReceipt({ hash: txHash as `0x${string}` });
     const success = receipt?.status === 'success';
 
     await connectDB();

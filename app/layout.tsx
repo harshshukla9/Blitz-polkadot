@@ -7,20 +7,20 @@ import 'react-toastify/dist/ReactToastify.css'
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#04050b',
+  themeColor: '#E6007A',
 }
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  title: 'Blitz',
+  title: 'Blitz on Polkadot',
   description:
-    'Blitz is a box trading mini-app on Base mainnet with wallet login, deposit, withdraw, and live market gameplay.',
-  keywords: ['blitz', 'base', 'box trading', 'reown', 'wagmi', 'viem', 'web3'],
+    'Blitz is a box trading mini-app on the Polkadot EVM Testnet with wallet login, deposit, withdraw, and live market gameplay.',
+  keywords: ['blitz', 'polkadot', 'box trading', 'reown', 'wagmi', 'viem', 'web3', 'westend'],
   authors: [{ name: 'Blitz' }],
   openGraph: {
-    title: 'Blitz',
+    title: 'Blitz on Polkadot',
     description:
-      'Blitz box trading mini-app on Base.',
+      'Blitz box trading mini-app on Polkadot EVM Testnet.',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -28,15 +28,15 @@ export const metadata: Metadata = {
         url: '/icon.png',
         width: 512,
         height: 512,
-        alt: 'Blitz',
+        alt: 'Blitz on Polkadot',
       },
     ],
   },
   twitter: {
     card: 'summary',
-    title: 'Blitz',
+    title: 'Blitz on Polkadot',
     description:
-      'Blitz box trading mini-app on Base.',
+      'Blitz box trading mini-app on Polkadot EVM Testnet.',
     images: ['/icon.png'],
   },
   robots: {

@@ -1,335 +1,122 @@
-# 🟦 BlinkMarkets
+# BlinkMarkets
 
-> **Predict. Click. Win.** — The fastest on-chain price prediction game, live on **Base Sepolia**.
+**BlinkMarkets** is a fast, on-chain **price prediction / “box trading”** game built as a **Farcaster Mini App**. Users connect a wallet, deposit **PAS** (Pokabot test token), tap a future price box, and the game settles shortly after with transparent on-chain deposits/withdrawals and a server-signed withdrawal flow.
 
-BlinkMarkets is a **Web3 trading mini-game** that lets anyone bet on live price movements of crypto assets and precious metals — no trading experience needed. You pick a price box on a live chart, click it, and in seconds you know if you won. Everything is powered by real-time price feeds and a transparent smart contract that holds your funds.
+This repo is a production Next.js app (App Router) with:
+- A real-time chart UI with clickable “boxes”
+- Farcaster Mini App integration (share + embeds)
+- MongoDB-backed balance/trade history
+- Polkadot EVM Testnet chain configuration
+- Reown AppKit wallet connect (Wagmi/Viem)
 
-## 🌐 What is "Web3" and Why Does It Matter Here?
+## What you’re looking at
 
-If you're new to Web3, here's a quick primer:
+- **Currency used in the app UI**: **PAS**
+- **Network**: **Polkadot EVM Testnet** (Chain ID `420420417`)
+- **Native gas token**: `WND` (used to pay gas on the network)
+- **Treasury (Blitz) contract**: holds deposited funds and executes withdrawals
+- **Daily spin contract**: provides a daily “spin” UX and credits rewards to in-app balance
 
-- **Web3** = the internet where *you* own your money and data, not a company or a bank.
-- **Wallet** = your personal key to the internet, like a bank account you fully control (e.g. MetaMask, Coinbase Wallet). No email or password needed.
-- **Smart Contract** = a self-executing program living on the blockchain. BlinkMarkets uses one to hold your deposited funds — it's public, auditable, and no one can run away with your money.
-- **Blockchain (Base)** = a transparent public ledger where every deposit and withdrawal is permanently recorded. Anyone can verify any transaction.
-- **ETH** = the currency of the Base network. You deposit ETH to play, and you win (or lose) ETH.
-- **Testnet** = a practice blockchain that works exactly like the real one, but uses "play money" (free test ETH). BlinkMarkets currently runs on **Base Sepolia testnet** — you can try everything with zero real financial risk.
+## How the game works (high level)
 
----
+- **Deposit**: User sends an on-chain deposit tx to the treasury contract. Backend verifies the tx and credits the user’s **in-app balance**.
+- **Bet**: User taps a future box (a price range + time window). Bets settle as the window expires.
+- **Withdraw**: User requests a withdrawal → backend signs a claim → user submits an on-chain `claimWithdrawal` transaction.
 
-## 🎮 How BlinkMarkets Works — Step by Step
+> Bets and histories are stored in MongoDB for fast UX. **Deposits and withdrawals are on-chain and verifiable.**
 
-Think of it like this: a live price chart is scrolling across your screen. The chart is divided into a grid of **clickable boxes**, each representing a price range and a time window (30 seconds). You bet that the price will land **inside your chosen box** when the timer hits.
+## Tech stack
 
-```
-┌─────────────────────────────────────────────────────┐
-│  NOW ──────────────────────────────► FUTURE          │
-│                                                      │
-│  $2,720  ┌──────┐  ┌──────┐  ← tap any future box  │
-│           │ 1.3x │  │ 2.4x │                         │
-│  $2,710  └──────┘  └──────┘                          │
-│  ●◉──── price line ────────►                         │
-│  $2,700  ┌──────┐  ┌──────┐                          │
-│           │ 1.1x │  │ 1.8x │                         │
-│  $2,690  └──────┘  └──────┘                          │
-└─────────────────────────────────────────────────────┘
-```
+- **Frontend**: Next.js 14, React 18, TypeScript, Tailwind CSS
+- **Wallet / chain**: Reown AppKit + Wagmi + Viem
+- **Data**: MongoDB (Mongoose)
+- **Cache / notifications (optional)**: Upstash Redis + Neynar
+- **OG images**: `@vercel/og`
 
-- **Boxes closer to the current price** have lower multipliers (~1.02×–1.5×) because they're easier to hit.
-- **Boxes farther from the current price** have higher multipliers (up to **10×**) because they're harder to hit.
-- **Boxes further in the future** pay a **time bonus** on top.
-- When the 30-second clock expires, the price oracle is checked. If the live price lands in your box → **you win the multiplier × your bet**. Otherwise, you lose your bet amount.
-
-### 🏆 Win Example
-
-You bet **0.005 ETH** on a box at `$2,680–$2,690` with a **3.5× multiplier**.
-If ETH closes in that range → you receive **0.0175 ETH** back. That's a **+0.0125 ETH profit** in 30 seconds.
-
----
-
-## ✨ Features
-
-### 🔴 Live Multi-Market Trading
-Trade **9 assets** across two categories available right now:
-
-| Category | Assets |
-|----------|--------|
-| **Crypto** | ETH, BTC, SOL, BNB, ARB |
-| **Precious Metals** | Gold, Silver, Palladium, Platinum |
-
-Switch between markets instantly — the chart reloads with live prices in under 2 seconds.
-
-### 📡 Real-Time Price Feeds (Dual Oracle)
-Prices are fetched every **1.2 seconds** from two independent sources for maximum reliability:
-
-1. **Pyth Network** (primary) — decentralized, on-chain price oracle trusted by top DeFi protocols. Used for all 9 markets.
-2. **CoinGecko** (fallback) — battle-tested REST endpoint as a backup for crypto markets.
-
-If Pyth goes down, BlinkMarkets automatically switches to CoinGecko. You never trade on stale prices.
-
-### 🧠 Smart Multiplier System
-Multipliers are calculated dynamically:
-
-- **Distance from current price** → further away = higher reward (up to 10×)
-- **Time bonus** → boxes further in the future add a small bonus multiplier
-- **Current price row** → always priced at ~1.02× (the "almost-guaranteed" zone)
-
-This creates a skill-based risk/reward system rather than a flat odds game.
-
-### 🔐 Non-Custodial Smart Contract Treasury
-Your funds are held by a **Solidity smart contract** deployed on Base Sepolia — not by us.
-
-- **`depositETH()`** — you send ETH directly to the contract on-chain.
-- **`claimWithdrawal()`** — withdrawals require a server-issued ECDSA signature (prevents double-spending) and are executed on-chain by *your* wallet.
-- **Reentrancy protection** — the contract uses OpenZeppelin's `ReentrancyGuard` to prevent exploit attacks.
-- **Signature replay protection** — each withdrawal signature is single-use and tied to a nonce.
-- Contract address: [`0x1cD6A3Ef386Cf89aaA82717BddEE1652Eaa76f4c`](https://sepolia-explorer.base.org/address/0x1cD6A3Ef386Cf89aaA82717BddEE1652Eaa76f4c)
-
-### 👛 Seamless Wallet Onboarding
-Powered by **Privy** — the simplest Web3 auth layer:
-
-- Connect any external wallet (MetaMask, Coinbase Wallet, WalletConnect, etc.)
-- Automatic network detection — if you're on the wrong network, a one-click prompt switches you to Base Sepolia.
-- EIP-1193 fallback: uses `wallet_switchEthereumChain` + `wallet_addEthereumChain` so even wallets that don't natively support wagmi can switch networks.
-
-### 📊 Live Leaderboard
-A global ranking of all players by total winnings:
-
-- Real-time win rate, total bets, largest single win
-- Farcaster profile pictures and display names shown alongside wallet addresses
-- "Prize Eligible" flag for future reward programs
-
-### 📜 Full Trade History
-Every bet you ever placed is saved:
-
-- Paginated history table (20 trades per page) 
-- Win / loss visual states with color coding
-- Bet amount, multiplier used, final payout, timestamp
-- The last 10 trades always visible in a side panel while you play
-
-### 👤 Profile Dashboard
-Your personal stats dashboard:
-
-- Total deposited / withdrawn / betted volume (in ETH)
-- Win rate percentage
-- Total wins and losses
-- Deposit and withdrawal receipt history with on-chain tx hash links
-- Animated number transitions for a polished feel
-
-### 📣 Farcaster Mini-App Integration
-BlinkMarkets is built as a **Farcaster Frame Mini-App** — it runs natively embedded inside Warpcast and other Farcaster clients:
-
-- Your Farcaster profile picture and username appear on the leaderboard automatically
-- Share trade results directly to your Farcaster feed with one tap
-- Push notifications for important game events (via Neynar + Upstash Redis)
-- OG image and frame metadata for beautiful link previews
-
-### 🔊 Sound & Animations
-- Win sound effect on successful bet resolution
-- Lose sound effect on failed bets
-- Animated number counters throughout the app
-- Bouncing win/loss popup overlays on the chart
-- Smooth price line drawn with D3 monotone curve
-
-### 📱 Mobile-First Responsive Design
-- Fully functional on mobile (Farcaster) and desktop
-- Adaptive chart grid — 6 rows on mobile, 8 on desktop
-- Touch-friendly tap targets for all bet boxes
-
----
-
-## 🚀 What's Coming Next
-
-We are actively building and will be launching these markets soon:
-
-| Asset | Description |
-|-------|-------------|
-| 🇺🇸 **US Stocks** | Trade price prediction on top US equities (think Apple, Tesla, NVIDIA) |
-| 🛢️ **US Oil (WTI/Brent)** | Crude oil futures price prediction |
-| 📈 **US Indexes** | S&P 500, NASDAQ, Dow Jones — the most-watched indexes in the world |
-
-> **Why does this matter?**
-> No other on-chain prediction game is bridging traditional finance (TradFi) assets — stocks, oil, indexes — into a Web3 mini-app. BlinkMarkets will be the first place where you can bet on Apple earnings or an OPEC meeting outcome **entirely on-chain**, with your own wallet, in 30 seconds.
-
----
-
-## ⚡ What Makes BlinkMarkets Different
-
-| Feature | BlinkMarkets | Typical Prediction Market |
-|---------|-------------|--------------------------|
-| **Resolution Time** | 30 seconds | Hours / days |
-| **Markets Available** | Crypto + Metals + (Stocks/Oil/Indexes soon) | Usually just crypto |
-| **Price Feeds** | Dual oracle (Pyth + CoinGecko) | Single oracle |
-| **Multiplier System** | Dynamic (distance + time bonus) | Fixed odds |
-| **Wallet Auth** | Privy (any wallet, 1 click) | Often complex setup |
-| **Social Layer** | Farcaster native mini-app | None |
-| **Custody** | Non-custodial smart contract | Often custodial |
-| **Transparency** | All trades on-chain verifiable | Black box |
-
----
-
-## 💰 How Money Flows
-
-> A simple, transparent 6-step cycle:
+## Project structure (key paths)
 
 ```
-1. You connect wallet
-        │
-        ▼
-2. You deposit ETH → smart contract (on-chain tx)
-        │
-        ▼
-3. Backend verifies tx → credits your in-app balance
-        │
-        ▼
-4. You place bets → balance debited instantly
-        │
-        ▼
-5. 30s later → win? balance credited. Lose? gone.
-        │
-        ▼
-6. Withdraw → server signs a claim → you execute on-chain → ETH lands in your wallet
+app/
+  api/                # Next.js route handlers (deposit/withdraw/history/etc.)
+components/
+  GamePage.tsx        # Main gameplay UI
+  BoxChart.tsx        # Live chart + clickable boxes
+  PredictionArena.tsx # Quick prediction mode
+  ShareToFarcaster.tsx
+config/
+  chains.ts           # Polkadot EVM Testnet chain + wagmi config
+lib/
+  contract.ts         # Contract addresses + ABIs
+  price.ts            # Price fetching logic
+models/
+  *.ts                # MongoDB models
 ```
 
-All steps involving real money (deposit and withdrawal) happen **on the blockchain**. Bets are tracked off-chain in MongoDB for speed, but every deposit and withdrawal is verifiable on [Base Sepolia Explorer](https://sepolia-explorer.base.org).
+## Contracts & network
 
----
+- **Chain**: Polkadot EVM Testnet
+  - **Chain ID**: `420420417`
+  - **Default RPC**: `https://eth-rpc-testnet.polkadot.io`
+  - **Explorer tx URL**: `https://blockscout-testnet.polkadot.io/tx/<hash>`
 
-## 🛠  Tech Stack
+- **Treasury (Blitz) contract**: `0xD91F640F1f87acf318DF0C00426e3a6bdaBB4354`
+- **Daily spin contract**: `0xddd570b25d5b2c6344eddacceea3dadbca731d78`
 
-| Layer | Technology |
-|-------|-----------|
-| **Frontend** | Next.js 14 (App Router), React, TypeScript, Tailwind CSS |
-| **State Management** | Zustand |
-| **Blockchain** | wagmi v2, viem, Base Sepolia (Chain ID: 84532) |
-| **Wallet Auth** | Privy (`@privy-io/react-auth`, `@privy-io/wagmi`) |
-| **Price Feeds** | Pyth Network (Hermes API), CoinGecko |
-| **Chart** | Custom SVG + D3-shape (monotone curve) |
-| **Database** | MongoDB (users, trades, balances) |
-| **Cache / Notifications** | Upstash Redis |
-| **Social** | Farcaster Mini-App SDK, Neynar API |
-| **Smart Contract** | Solidity (OpenZeppelin: Ownable, ReentrancyGuard, ECDSA) |
+> Contract addresses/ABIs are defined in `lib/contract.ts`.
 
----
+## Environment variables
 
-## 🗂  Project Structure
-
-```
-BlinkMarkets/
-├── app/
-│   ├── api/
-│   │   ├── balance/       # deposit, withdraw-request, withdraw-confirm, bet, win
-│   │   ├── leaderboard/   # global rankings
-│   │   ├── stats/         # protocol TVL
-│   │   ├── trades/        # save trades, paginated history
-│   │   ├── user/          # profile sync, per-user stats
-│   │   └── webhook/       # Farcaster notification webhooks
-│   └── page.tsx           # Root entry point
-│
-├── components/
-│   ├── GamePage.tsx        # Main game UI (tabs: game, ranks, history, profile)
-│   ├── BoxChart.tsx        # Live price chart + clickable bet boxes
-│   ├── ShareToFarcaster.tsx # Post result to Farcaster feed
-│   └── modals/            # Deposit and withdraw modals
-│
-├── lib/
-│   ├── price.ts           # Pyth + CoinGecko price fetching with fallback
-│   ├── contract.ts        # ABI + addresses for the treasury smart contract
-│   ├── store/gameStore.ts # Zustand global state (balance, bets, history)
-│   └── sounds.ts          # Win/lose audio effects
-│
-├── models/
-│   ├── User.ts            # MongoDB: wallet, balance, Farcaster profile, trades
-│   └── Trade.ts           # MongoDB: bet records
-│
-└── config/
-    └── chains.ts          # Base Sepolia chain config + wagmi setup
-```
-
----
-
-## ⚙️ Environment Variables
-
-Create a `.env.local` file:
+Copy `.env.example` → `.env.local` and fill in values:
 
 ```bash
-# App
-NEXT_PUBLIC_URL=http://localhost:3000
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
+# Next.js
+NEXT_PUBLIC_URL="http://localhost:3000"
 
-# Privy — get from https://privy.io
-NEXT_PUBLIC_PRIVY_APP_ID=your_privy_app_id
+# MongoDB (required)
+MONGODB_URI="mongodb+srv://user:pass@cluster.mongodb.net/tradeblitz?retryWrites=true&w=majority"
 
-# MongoDB — get from https://mongodb.com/atlas
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/blinkmarkets?retryWrites=true&w=majority
+# Polkadot EVM RPC (optional override)
+NEXT_PUBLIC_EVM_RPC_URL="https://eth-rpc-testnet.polkadot.io"
 
-# Withdrawal signer — a server-side private key used to sign withdrawal claims
-# NEVER expose this publicly. This is a hot wallet that authorizes on-chain withdrawals.
-WITHDRAWAL_SIGNER_PRIVATE_KEY=0xyour_private_key
+# Reown AppKit (wallet connect) — required for wallet modal/connect
+NEXT_PUBLIC_REOWN_PROJECT_ID=
 
-# Optional integrations
+# Optional integrations (used by some Farcaster features / notifications)
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
 NEYNAR_API_KEY=
-
-# Optional: override contract address
-NEXT_PUBLIC_COUNTER_ADDRESS=0x1cD6A3Ef386Cf89aaA82717BddEE1652Eaa76f4c
 ```
 
-> ⚠️ **Security note:** `WITHDRAWAL_SIGNER_PRIVATE_KEY` is a server-side secret. Never commit it to git or expose it to the frontend.
+## Local development
 
----
-
-## 🔧 Local Development
-
-**Prerequisites:** Node.js 18+, pnpm
+**Prereqs**: Node.js 18+ and `pnpm`
 
 ```bash
-# Install dependencies
 pnpm install
-
-# Start the dev server
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+App will run at `http://localhost:3000`.
 
-To get test ETH for Base Sepolia:
-1. Visit [https://faucet.base.org](https://faucet.base.org)
-2. Paste your wallet address and claim free test ETH
-3. Come back and deposit to start playing
-
----
-
-## 🚀 Production Build
+## Production build
 
 ```bash
 pnpm build
 pnpm start
 ```
 
----
+## Deployment notes
 
-## 🔗 Network Details
+- **Platform**: Works well on Vercel or any Node hosting that supports Next.js 14.
+- **MongoDB**: Required in production (balances, trades, profiles).
+- **Secrets**: Never commit `.env.local`. Use your host’s secret manager for env vars.
 
-| Parameter | Value |
-|-----------|-------|
-| Network | Base Sepolia (Testnet) |
-| Chain ID | `84532` |
-| RPC URL | `https://sepolia.base.org` |
-| Explorer | [sepolia-explorer.base.org](https://sepolia-explorer.base.org) |
-| Treasury Contract | [`0x1cD6A3Ef386Cf89aaA82717BddEE1652Eaa76f4c`](https://sepolia-explorer.base.org/address/0x1cD6A3Ef386Cf89aaA82717BddEE1652Eaa76f4c) |
+## Security / ops
 
----
+- **Do not treat the app as a bank**: always assume the UI and database can be inconsistent; deposits/withdrawals should be reconciled from chain state.
+- **Protect signing keys** (if your withdrawal flow uses a server signer): keep private keys in a secure secret store/HSM, restrict access, rotate regularly.
+- **Rate limit** sensitive endpoints (`/api/balance/*`, `/api/spin/*`) and log suspicious activity.
 
-## 📝 Notes
+## License
 
-- This app runs on **Base Sepolia testnet** — no real money is at risk. Mainnet launch is planned after audit and testing.
-- The `WITHDRAWAL_SIGNER_PRIVATE_KEY` wallet must hold enough on-chain ETH to pay gas for signature verification if needed, though typically the *user's* wallet pays gas for `claimWithdrawal`.
-- Webhook and push notification routes require a properly configured Neynar API key and Upstash Redis for production Farcaster behavior.
-
----
-
-## 📄 License
-
-MIT — feel free to fork, extend, and build on top of BlinkMarkets.
+MIT

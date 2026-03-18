@@ -1,15 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB, isMongoConnectionError, clearConnectionCache } from '@/lib/db';
 import { User } from '@/models/User';
-import { createPublicClient, http, encodePacked, keccak256, getAddress, parseEther } from 'viem';
-import { signMessage } from 'viem/accounts';
-import { base } from 'viem/chains';
+import { encodePacked, keccak256, getAddress, parseEther } from 'viem';
+import { privateKeyToAccount, signMessage } from 'viem/accounts';
 import { contractAddress, contractABI, BASE_CHAIN_ID } from '@/lib/contract';
-
-const client = createPublicClient({
-  chain: base,
-  transport: http('https://mainnet.base.org'),
-});
+import { publicClient } from '@/lib/viem';
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,6 +22,24 @@ export async function POST(request: NextRequest) {
     if (!privateKey || !privateKey.startsWith('0x')) {
       return NextResponse.json(
         { error: 'Server withdrawal signer not configured' },
+        { status: 500 }
+      );
+    }
+    const signerAccount = privateKeyToAccount(privateKey);
+
+    // Ensure the configured signer matches what the contract expects.
+    const expectedSigner = await publicClient.readContract({
+      address: contractAddress as `0x${string}`,
+      abi: contractABI,
+      functionName: 'serverSigner',
+    }) as `0x${string}`;
+    if (expectedSigner.toLowerCase() !== signerAccount.address.toLowerCase()) {
+      return NextResponse.json(
+        {
+          error: 'Server signer mismatch with contract',
+          expected: expectedSigner,
+          configured: signerAccount.address,
+        },
         { status: 500 }
       );
     }
@@ -48,8 +61,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Insufficient withdrawable balance' }, { status: 400 });
     }
 
-    // Read nonce directly from Blitz contract on Base mainnet
-    const nonceBigInt = await client.readContract({
+    // Read nonce directly from Blitz contract on Polkadot EVM testnet
+    const nonceBigInt = await publicClient.readContract({
       address: contractAddress as `0x${string}`,
       abi: contractABI,
       functionName: 'getUserNonce',
@@ -98,6 +111,7 @@ export async function POST(request: NextRequest) {
       amount,
       nonce,
       signature,
+      signer: signerAccount.address,
     });
   } catch (e) {
     console.error('POST withdraw-request:', e);

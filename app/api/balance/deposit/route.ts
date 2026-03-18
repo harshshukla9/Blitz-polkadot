@@ -1,16 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { User } from '@/models/User';
-import { createPublicClient, http, formatEther, decodeEventLog } from 'viem';
-import { base } from 'viem/chains';
+import { formatEther, decodeEventLog } from 'viem';
+import { publicClient } from '@/lib/viem';
 import { contractAddress, contractABI } from '@/lib/contract';
 
 const TREASURY = contractAddress.toLowerCase();
-
-const client = createPublicClient({
-  chain: base,
-  transport: http('https://mainnet.base.org'),
-});
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,7 +19,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const receipt = await client.getTransactionReceipt({ hash: txHash as `0x${string}` });
+    let receipt: Awaited<ReturnType<typeof publicClient.getTransactionReceipt>>;
+    try {
+      receipt = await publicClient.getTransactionReceipt({ hash: txHash as `0x${string}` });
+    } catch (e: any) {
+      const msg = String(e?.message ?? e);
+      if (msg.toLowerCase().includes('could not be found')) {
+        return NextResponse.json(
+          { error: 'Transaction not found yet (still pending or wrong network/RPC)' },
+          { status: 404 }
+        );
+      }
+      throw e;
+    }
     if (receipt.status !== 'success') {
       return NextResponse.json({ error: 'Transaction failed on-chain' }, { status: 400 });
     }
@@ -53,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     // Fallback: direct simple transfer to treasury contract
     if (ethAmount <= 0) {
-      const tx = await client.getTransaction({ hash: txHash as `0x${string}` });
+      const tx = await publicClient.getTransaction({ hash: txHash as `0x${string}` });
       if (tx.from.toLowerCase() !== address) {
         return NextResponse.json({ error: 'Transaction sender mismatch' }, { status: 400 });
       }

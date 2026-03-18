@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
               </div>
             </div>
             <div style={{ color: green, fontSize: 48, fontWeight: 800 }}>
-              +{amount.toFixed(4)} ETH
+              +{amount.toFixed(4)} PAS
             </div>
             <div style={{ color: muted, fontSize: 20, marginTop: 8 }}>
               {mult > 0 ? `${mult.toFixed(1)}x multiplier` : 'Win'}
@@ -150,7 +150,7 @@ export async function GET(request: NextRequest) {
               </div>
             </div>
             <div style={{ color: red, fontSize: 40, fontWeight: 800 }}>
-              -{amount.toFixed(4)} ETH
+              -{amount.toFixed(4)} PAS
             </div>
             <div style={{ color: muted, fontSize: 16, marginTop: 24 }}>
               Box trading on Base · Try again
@@ -223,10 +223,10 @@ export async function GET(request: NextRequest) {
               }}
             >
               <div style={{ color: white, fontSize: 18 }}>
-                Dep: <span style={{ color: gold }}>{dep.toFixed(4)}</span> ETH
+                Dep: <span style={{ color: gold }}>{dep.toFixed(4)}</span> PAS
               </div>
               <div style={{ color: white, fontSize: 18 }}>
-                Bet: <span style={{ color: gold }}>{bet.toFixed(4)}</span> ETH
+                Bet: <span style={{ color: gold }}>{bet.toFixed(4)}</span> PAS
               </div>
               <div style={{ color: green, fontSize: 22, fontWeight: 800 }}>
                 Win rate {rate.toFixed(0)}%
@@ -261,7 +261,7 @@ export async function GET(request: NextRequest) {
             Box trading on Base
           </div>
           <div style={{ color: muted, fontSize: 18 }}>
-            Tap boxes. Win ETH. Share your results.
+            Tap boxes. Win PAS. Share your results.
           </div>
           <div style={{ color: gold, fontSize: 20, fontWeight: 700, marginTop: 32 }}>
             Play now →

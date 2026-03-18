@@ -106,7 +106,7 @@ export function PredictionChart({
 
   if (!scales || chartW <= 0 || chartH <= 0) {
     return (
-      <div className="w-full h-full flex items-center justify-center text-[#0000ff] font-bold text-sm bg-white">
+      <div className="w-full h-full flex items-center justify-center text-[#E6007A] font-bold text-sm bg-white">
         LOADING...
       </div>
     );

@@ -7,7 +7,7 @@ import { useAppKit } from '@reown/appkit/react';
 import { useGameStore } from '@/lib/store/gameStore';
 import type { Market } from '@/lib/store/gameStore';
 import { fetchPrice, EQUITY_MARKETS, isMarketOpen, getMarketOpenCountdownForMarket, getMarketHoursLabel } from '@/lib/price';
-import { baseMainnet } from '@/config/chains';
+import { polkadotTestnet } from '@/config/chains';
 import { useFrame } from '@/components/farcaster-provider';
 import { ShareToFarcaster } from '@/components/ShareToFarcaster';
 import { contractAddress, contractABI, BASESCAN_TX_URL, dailySpinContractAddress, dailySpinContractABI } from '@/lib/contract';
@@ -50,19 +50,19 @@ const MARKET_LABELS: Record<Market, string> = {
 const CRYPTO_MARKETS: Market[] = ['eth', 'btc', 'sol', 'bnb', 'arb', 'doge', 'xrp', 'avax', 'link', 'dot', 'ada', 'mon'];
 const METAL_MARKETS: Market[] = ['silver', 'gold', 'palladium', 'platinum'];
 const COMMODITIES_MARKETS: Market[] = ['us-oil-spot', 'uk-oil-spot'];
-const BASESCAN_ADDRESS_URL = (addr: string) => `https://basescan.org/address/${addr}`;
+const BLOCKSCOUT_ADDRESS_URL = (addr: string) => `https://blockscout-testnet.polkadot.io/address/${addr}`;
 const SPIN_ZONE_SIZE = 45;
 const SPIN_RESULT_OFFSET_DEG = 22.5;
 const SPIN_WHEEL_VISUAL_OFFSET_DEG = 0;
 const SPIN_SYMBOL_SEGMENTS: Record<number, string> = {
   1: 'Better Luck Next Time',
   2: 'So Close!',
-  3: '0.0005 ETH Lucky Win',
+  3: '0.0005 PAS Lucky Win',
   4: 'Spin Again Later',
-  5: '0.001 ETH Big Win',
-  6: '0.0002 ETH Reward',
-  7: '0.0002 ETH Reward',
-  8: '0.0001 ETH Small Win',
+  5: '0.001 PAS Big Win',
+  6: '0.0002 PAS Reward',
+  7: '0.0002 PAS Reward',
+  8: '0.0001 PAS Small Win',
 };
 const SEGMENT_PRIZES: Record<number, number> = {
   1: 0,
@@ -242,7 +242,7 @@ function BetPanel({
           {/* Amount: no balance → show DEPOSIT; else show full amount input */}
           {noBalance ? (
             <button type="button" onClick={openDeposit}
-              className="neo-btn bg-[#0000ff] text-white text-xs font-extrabold px-3 py-1.5 min-w-20">
+              className="neo-btn bg-[#E6007A] text-white text-xs font-extrabold px-3 py-1.5 min-w-20">
               DEPOSIT
             </button>
           ) : (
@@ -252,7 +252,7 @@ function BetPanel({
               step="0.00001"
               value={betAmount}
               placeholder={placeholder}
-              title={`Max balance: ${maxBalance.toFixed(5)} ETH`}
+              title={`Max balance: ${maxBalance.toFixed(5)} PAS`}
               onChange={e => setBetAmount(e.target.value)}
               className="neo-input w-20 sm:w-24 text-xs !py-1.5"
             />
@@ -262,7 +262,7 @@ function BetPanel({
             type="button"
             onClick={onHalf}
             disabled={!canHalf}
-            className="neo-btn px-2.5 py-1.5 text-[11px] font-extrabold border-2 border-black bg-white text-[#0000ff] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="neo-btn px-2.5 py-1.5 text-[11px] font-extrabold border-2 border-black bg-white text-[#E6007A] disabled:opacity-40 disabled:cursor-not-allowed"
           >
             ½
           </button>
@@ -270,7 +270,7 @@ function BetPanel({
             type="button"
             onClick={onDouble}
             disabled={!canDouble}
-            className="neo-btn px-2.5 py-1.5 text-[11px] font-extrabold border-2 border-black bg-white text-[#0000ff] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="neo-btn px-2.5 py-1.5 text-[11px] font-extrabold border-2 border-black bg-white text-[#E6007A] disabled:opacity-40 disabled:cursor-not-allowed"
           >
             2×
           </button>
@@ -287,7 +287,7 @@ function BetPanel({
                 disabled={!hasWallet || !allowed}
                 className={`px-2 py-1.5 text-[10px] font-bold border-2 border-black transition min-w-0
                   ${betAmount === String(a)
-                    ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                    ? 'bg-[#E6007A] text-white shadow-[2px_2px_0px_#000]'
                     : 'bg-white text-black shadow-[2px_2px_0px_#000]'}
                   disabled:opacity-40 disabled:cursor-not-allowed`}
               >
@@ -301,8 +301,8 @@ function BetPanel({
         {!hasWallet
           ? 'Connect wallet to play'
           : noBalance
-            ? 'Deposit ETH to bet'
-            : `Max: ${balance.toFixed(5)} ETH · Tap a box to bet`}
+            ? 'Deposit PAS to bet'
+            : `Max: ${balance.toFixed(5)} PAS · Tap a box to bet`}
       </p>
     </div>
   );
@@ -334,8 +334,8 @@ function MarketSelector({
           }}
           className={`flex-1 py-1 text-[10px] font-bold uppercase rounded border-2 transition-all ${
             assetCategory === 'crypto'
-              ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
-              : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+              ? 'bg-[#E6007A] text-white border-black shadow-[2px_2px_0px_#000]'
+              : 'bg-white text-black border-black/30 hover:border-[#E6007A] hover:text-[#E6007A]'
           }`}
         >
           Crypto
@@ -350,8 +350,8 @@ function MarketSelector({
           }}
           className={`flex-1 py-1 text-[10px] font-bold uppercase rounded border-2 transition-all ${
             assetCategory === 'metal'
-              ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
-              : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+              ? 'bg-[#E6007A] text-white border-black shadow-[2px_2px_0px_#000]'
+              : 'bg-white text-black border-black/30 hover:border-[#E6007A] hover:text-[#E6007A]'
           }`}
         >
           Metals
@@ -366,8 +366,8 @@ function MarketSelector({
           }}
           className={`flex-1 py-1 text-[10px] font-bold uppercase rounded border-2 transition-all ${
             assetCategory === 'commodities'
-              ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
-              : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+              ? 'bg-[#E6007A] text-white border-black shadow-[2px_2px_0px_#000]'
+              : 'bg-white text-black border-black/30 hover:border-[#E6007A] hover:text-[#E6007A]'
           }`}
         >
           Commodities
@@ -382,8 +382,8 @@ function MarketSelector({
           }}
           className={`flex-1 py-1 text-[10px] font-bold uppercase rounded border-2 transition-all ${
             assetCategory === 'equity'
-              ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
-              : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+              ? 'bg-[#E6007A] text-white border-black shadow-[2px_2px_0px_#000]'
+              : 'bg-white text-black border-black/30 hover:border-[#E6007A] hover:text-[#E6007A]'
           }`}
         >
           Stocks
@@ -397,8 +397,8 @@ function MarketSelector({
             onClick={() => setMarket(m)}
             className={`flex-1 basis-[30%] sm:basis-auto min-w-[64px] py-1.5 px-2 text-[11px] font-bold uppercase rounded border-2 transition-all ${
               market === m
-                ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
-                : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+                ? 'bg-[#E6007A] text-white border-black shadow-[2px_2px_0px_#000]'
+                : 'bg-white text-black border-black/30 hover:border-[#E6007A] hover:text-[#E6007A]'
             }`}
           >
             {MARKET_LABELS[m]}
@@ -485,7 +485,7 @@ export function GamePage() {
   const { writeContractAsync } = useWriteContract();
   const { data: walletClient } = useWalletClient();
   const currentChainId = chainId ?? walletClient?.chain?.id ?? null;
-  const isWrongNetwork = !!connectedAddress && currentChainId != null && currentChainId !== baseMainnet.id;
+  const isWrongNetwork = !!connectedAddress && currentChainId != null && currentChainId !== 420420417;
 
   const { data: contractBalanceWei } = useReadContract({
     address: contractAddress as `0x${string}`,
@@ -505,7 +505,7 @@ export function GamePage() {
     : spinsLeftRaw !== undefined ? Number(spinsLeftRaw) : null;
   const contractBalanceEth =
     contractBalanceWei != null ? Number(formatEther(contractBalanceWei as bigint)) : withdrawableBalance;
-  // Max withdraw is limited by on-chain contract ETH and withdrawable main balance (excludes flywheel).
+  // Max withdraw is limited by on-chain contract PAS and withdrawable main balance (excludes flywheel).
   const maxWithdraw = roundEth(Math.min(withdrawableBalance, contractBalanceEth));
   const contractShortfall = contractBalanceEth + 1e-12 < withdrawableBalance;
   const walletBalanceData = walletBalanceWei !== null;
@@ -713,7 +713,7 @@ export function GamePage() {
 
     const amount = Number(formatEther(amountWei));
     if (!(amount > 0)) throw new Error('Enter valid amount');
-    if (amount > maxWithdraw) throw new Error(`Max withdraw is ${maxWithdraw.toFixed(6)} ETH`);
+    if (amount > maxWithdraw) throw new Error(`Max withdraw is ${maxWithdraw.toFixed(6)} PAS`);
 
     const res = await fetch('/api/balance/withdraw-request', {
       method: 'POST',
@@ -807,7 +807,7 @@ export function GamePage() {
       } : prev);
       setShowDeposit(false);
       setDepositAmount('');
-      showToast(`Deposit credited: ${amount.toFixed(6)} ETH`);
+      showToast(`Deposit credited: ${amount.toFixed(6)} PAS`);
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Deposit failed');
     } finally {
@@ -850,7 +850,7 @@ export function GamePage() {
       });
       const confirmData = await confirmRes.json();
       if (confirmRes.ok && confirmData.status === 'confirmed') {
-        showToast(`Withdrew ${amt} ETH`);
+        showToast(`Withdrew ${amt} PAS`);
         fetchBalance(address);
         setShowWithdraw(false);
         setWithdrawAmount('');
@@ -873,7 +873,7 @@ export function GamePage() {
   const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
   const handleSwitchNetwork = async () => {
     try {
-      await switchChainAsync({ chainId: baseMainnet.id });
+      await switchChainAsync({ chainId: polkadotTestnet.id });
       return;
     } catch {}
 
@@ -885,7 +885,7 @@ export function GamePage() {
       try {
         await provider.request({
           method: 'wallet_switchEthereumChain',
-          params: [{ chainId: `0x${baseMainnet.id.toString(16)}` }],
+          params: [{ chainId: `0x${polkadotTestnet.id.toString(16)}` }],
         });
       } catch (err: unknown) {
         const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: number }).code : undefined;
@@ -893,11 +893,11 @@ export function GamePage() {
           await provider.request({
             method: 'wallet_addEthereumChain',
             params: [{
-              chainId: `0x${baseMainnet.id.toString(16)}`,
-              chainName: 'Base',
-              nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-              rpcUrls: ['https://mainnet.base.org'],
-              blockExplorerUrls: ['https://basescan.org'],
+              chainId: `0x${polkadotTestnet.id.toString(16)}`,
+              chainName: polkadotTestnet.name,
+              nativeCurrency: polkadotTestnet.nativeCurrency,
+              rpcUrls: polkadotTestnet.rpcUrls.default.http,
+              blockExplorerUrls: ['https://blockscout-testnet.polkadot.io'],
             }],
           });
           return;
@@ -1057,7 +1057,7 @@ export function GamePage() {
         if (data.success) {
           const prize = data.prizeAmount as number;
           if (prize > 0) {
-            showToast(`+${prize.toFixed(4)} ETH added to your balance!`);
+            showToast(`+${prize.toFixed(4)} PAS added to your balance!`);
           } else {
             showToast('Better luck next time!');
           }
@@ -1090,8 +1090,8 @@ export function GamePage() {
     if (!lastResult || !context?.user?.fid) return;
     const title = lastResult.won ? 'You won!' : 'Trade closed';
     const body = lastResult.won
-      ? `+${lastResult.payout.toFixed(4)} ETH (${lastResult.multiplier.toFixed(1)}x)`
-      : `Lost ${lastResult.amount.toFixed(4)} ETH`;
+      ? `+${lastResult.payout.toFixed(4)} PAS (${lastResult.multiplier.toFixed(1)}x)`
+      : `Lost ${lastResult.amount.toFixed(4)} PAS`;
     fetch('/api/notify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1102,7 +1102,7 @@ export function GamePage() {
   return (
     <div className="w-full min-h-[100svh] h-[100svh] md:min-h-[100dvh] md:h-[100dvh] bg-[#ffffff] flex flex-col overflow-x-hidden overflow-y-hidden select-none">
       {/* ─── HEADER ─── */}
-      <header className="shrink-0 bg-[#0000ff] border-b-4 border-black px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2">
+      <header className="shrink-0 bg-[#E6007A] border-b-4 border-black px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-extrabold text-white text-sm sm:text-base tracking-tight uppercase">Blitz</h1>
         <div className="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 sm:shrink-0">
           <span
@@ -1123,7 +1123,7 @@ export function GamePage() {
               ? 'Wallet Disconnected'
               : isWrongNetwork
                 ? 'Wrong Network'
-                : 'Connected: Base'}
+                : 'Connected: Polkadot'}
           </span>
           {actions && (
             <>
@@ -1134,11 +1134,11 @@ export function GamePage() {
           <button
             type="button"
             onClick={() => setShowSpinModal(true)}
-            className="neo-btn bg-white text-[#0000ff] text-[10px] font-bold px-2.5 py-1 relative"
+            className="neo-btn bg-white text-[#E6007A] text-[10px] font-bold px-2.5 py-1 relative"
           >
             SPIN
             {spinsLeft !== null && spinsLeft > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-[#0000ff] text-white text-[8px] font-extrabold w-3.5 h-3.5 rounded-full flex items-center justify-center leading-none">
+              <span className="absolute -top-1.5 -right-1.5 bg-[#E6007A] text-white text-[8px] font-extrabold w-3.5 h-3.5 rounded-full flex items-center justify-center leading-none">
                 {spinsLeft}
               </span>
             )}
@@ -1152,7 +1152,7 @@ export function GamePage() {
             <button
               type="button"
               onClick={() => open({ view: 'Connect' })}
-              className="neo-btn bg-[#0000ff] text-white text-[11px] font-bold px-4 py-1.5"
+              className="neo-btn bg-[#E6007A] text-white text-[11px] font-bold px-4 py-1.5"
             >
               CONNECT
             </button>
@@ -1162,9 +1162,9 @@ export function GamePage() {
               type="button"
               onClick={handleSwitchNetwork}
               disabled={isSwitchingChain}
-              className="neo-btn bg-white text-[#0000ff] text-[10px] font-bold px-2.5 py-1 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="neo-btn bg-white text-[#E6007A] text-[10px] font-bold px-2.5 py-1 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {isSwitchingChain ? 'SWITCHING...' : 'SWITCH TO BASE'}
+              {isSwitchingChain ? 'SWITCHING...' : 'SWITCH TO POLKADOT'}
             </button>
           )}
         </div>
@@ -1177,31 +1177,31 @@ export function GamePage() {
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-black text-xs uppercase tracking-wide">Main Balance</span>
-                <span className="font-extrabold text-[#0000ff] text-sm">
+                <span className="font-extrabold text-[#E6007A] text-sm">
                   {isLoadingBalance ? '···' : withdrawableBalance.toFixed(6)}
                 </span>
-                <span className="neo-badge bg-[#0000ff] text-white text-[8px] font-bold px-1.5 py-0.5">ETH</span>
+                <span className="neo-badge bg-[#E6007A] text-white text-[8px] font-bold px-1.5 py-0.5">PAS</span>
               </div>
               <span className="text-[10px] font-bold text-gray-500">
-                Flywheel: {isLoadingBalance ? '···' : freeSpinBalance.toFixed(6)} ETH
+                Flywheel: {isLoadingBalance ? '···' : freeSpinBalance.toFixed(6)} PAS
               </span>
             </div>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <a
-              href={BASESCAN_ADDRESS_URL(contractAddress)}
+              href={BLOCKSCOUT_ADDRESS_URL(contractAddress)}
               target="_blank"
               rel="noopener noreferrer"
-              className="neo-btn bg-white text-[#0000ff] text-[10px] font-bold px-3 py-1 flex-1 sm:flex-none text-center"
+              className="neo-btn bg-white text-[#E6007A] text-[10px] font-bold px-3 py-1 flex-1 sm:flex-none text-center"
             >
               CONTRACT
             </a>
             <button type="button" onClick={() => setShowDeposit(true)}
-              className="neo-btn bg-[#0000ff] text-white text-[10px] font-bold px-3 py-1 flex-1 sm:flex-none">
+              className="neo-btn bg-[#E6007A] text-white text-[10px] font-bold px-3 py-1 flex-1 sm:flex-none">
               DEPOSIT
             </button>
             <button type="button" onClick={() => setShowWithdraw(true)}
-              className="neo-btn bg-[#0000ff] text-white text-[10px] font-bold px-3 py-1 flex-1 sm:flex-none">
+              className="neo-btn bg-[#E6007A] text-white text-[10px] font-bold px-3 py-1 flex-1 sm:flex-none">
               WITHDRAW
             </button>
           </div>
@@ -1247,21 +1247,21 @@ export function GamePage() {
         <div className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4">
           <div className="neo-card border-2 border-black w-full max-w-sm overflow-hidden">
             {/* Header */}
-            <div className="bg-[#0000ff] text-white px-5 py-4 text-center">
+            <div className="bg-[#E6007A] text-white px-5 py-4 text-center">
               <div className="text-3xl mb-1">🎰</div>
               <h2 className="font-extrabold text-base uppercase tracking-wide">Welcome to Blitz!</h2>
-              <p className="text-[11px] font-semibold text-blue-200 mt-0.5">Box trading on Base</p>
+              <p className="text-[11px] font-semibold text-pink-200 mt-0.5">Box trading on Polkadot EVM</p>
             </div>
 
             {/* Body */}
             <div className="bg-white px-5 py-5 space-y-4">
               {/* Free spin callout */}
-              <div className="bg-[#f0f0ff] border-2 border-[#0000ff] rounded-none p-3 text-center">
-                <p className="text-[11px] font-extrabold text-[#0000ff] uppercase tracking-wide">
+              <div className="bg-[#f0f0ff] border-2 border-[#E6007A] rounded-none p-3 text-center">
+                <p className="text-[11px] font-extrabold text-[#E6007A] uppercase tracking-wide">
                   🎁 You get 4 FREE spins every day!
                 </p>
                 <p className="text-[10px] text-gray-600 mt-1 font-medium">
-                  Spin the wheel to win free ETH — credited directly to your Blitz balance so you can start trading instantly.
+                  Spin the wheel to win free PAS — credited directly to your Blitz balance so you can start trading instantly.
                 </p>
               </div>
 
@@ -1269,7 +1269,7 @@ export function GamePage() {
               <div className="space-y-2">
                 {[
                   { icon: '🎡', text: 'Spin the wheel — up to 4 times daily' },
-                  { icon: '💰', text: 'Win up to 0.001 ETH per spin' },
+                  { icon: '💰', text: 'Win up to 0.001 PAS per spin' },
                   { icon: '📈', text: 'Use winnings to bet on price movements' },
                   { icon: '🏆', text: 'Withdraw your profits anytime' },
                 ].map(({ icon, text }) => (
@@ -1290,9 +1290,9 @@ export function GamePage() {
                   setShowWelcomeModal(false);
                   setShowSpinModal(true);
                 }}
-                className="neo-btn bg-[#0000ff] text-white text-xs font-extrabold px-4 py-2.5 w-full"
+                className="neo-btn bg-[#E6007A] text-white text-xs font-extrabold px-4 py-2.5 w-full"
               >
-                🎰 SPIN NOW — GET FREE ETH
+                🎰 SPIN NOW — GET FREE PAS
               </button>
               <button
                 type="button"
@@ -1318,7 +1318,7 @@ export function GamePage() {
             className="neo-card border-2 border-black w-full sm:w-3/4 max-w-4xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-[#0000ff] text-white border-b-2 border-black px-4 py-3 flex items-center justify-between">
+            <div className="bg-[#E6007A] text-white border-b-2 border-black px-4 py-3 flex items-center justify-between">
               <div>
                 <h2 className="font-extrabold text-sm uppercase">Spin Wheel</h2>
                 {spinsLeft !== null && (
@@ -1375,11 +1375,11 @@ export function GamePage() {
             <div className="bg-white border-b-2 border-black px-4 py-3 text-[11px]">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <div className="flex flex-wrap gap-2">
-                  <span className="neo-badge bg-[#0000ff] text-white text-[10px] font-bold px-2 py-0.5">
-                    Main: {withdrawableBalance.toFixed(6)} ETH
+                  <span className="neo-badge bg-[#E6007A] text-white text-[10px] font-bold px-2 py-0.5">
+                    Main: {withdrawableBalance.toFixed(6)} PAS
                   </span>
-                  <span className="neo-badge bg-white text-[#0000ff] border border-[#0000ff] text-[10px] font-bold px-2 py-0.5">
-                    Flywheel: {freeSpinBalance.toFixed(6)} ETH
+                  <span className="neo-badge bg-white text-[#E6007A] border border-[#E6007A] text-[10px] font-bold px-2 py-0.5">
+                    Flywheel: {freeSpinBalance.toFixed(6)} PAS
                   </span>
                 </div>
                 {/* Mobile bet source toggle */}
@@ -1394,7 +1394,7 @@ export function GamePage() {
                     }}
                     className={`neo-btn px-2 py-1 text-[9px] font-extrabold border-2 border-black ${
                       betSource === 'main'
-                        ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                        ? 'bg-[#E6007A] text-white shadow-[2px_2px_0px_#000]'
                         : 'bg-white text-black'
                     }`}
                   >
@@ -1410,7 +1410,7 @@ export function GamePage() {
                     }}
                     className={`neo-btn px-2 py-1 text-[9px] font-extrabold border-2 border-black ${
                       betSource === 'flywheel'
-                        ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                        ? 'bg-[#E6007A] text-white shadow-[2px_2px_0px_#000]'
                         : 'bg-white text-black'
                     }`}
                   >
@@ -1419,13 +1419,13 @@ export function GamePage() {
                 </div>
               </div>
               <p className="mt-1.5 text-gray-700 font-semibold leading-snug">
-                Flywheel balance is free ETH from spins. You can bet with it, but only the <span className="font-extrabold text-[#0000ff]">profit</span> you make
-                becomes withdrawable. Example: main 2 ETH + flywheel 1 ETH → win 1.5× with flywheel = main 2.5 ETH, flywheel stays 1 ETH; lose and your flywheel
-                drops to 0 ETH.
+                Flywheel balance is free PAS from spins. You can bet with it, but only the <span className="font-extrabold text-[#E6007A]">profit</span> you make
+                becomes withdrawable. Example: main 2 PAS + flywheel 1 PAS → win 1.5× with flywheel = main 2.5 PAS, flywheel stays 1 PAS; lose and your flywheel
+                drops to 0 PAS.
               </p>
             </div>
 
-            <div className="bg-[#0000ff] text-white border-b-2 border-black text-center text-[11px] font-bold min-h-[48px] flex items-center justify-center px-4 py-3">
+            <div className="bg-[#E6007A] text-white border-b-2 border-black text-center text-[11px] font-bold min-h-[48px] flex items-center justify-center px-4 py-3">
               {spinsLeft !== null && spinsLeft <= 0
                 ? 'No spins left today — come back tomorrow!'
                 : spinResult}
@@ -1436,7 +1436,7 @@ export function GamePage() {
                 type="button"
                 onClick={handleWheelSpin}
                 disabled={isSpinningWheel || spinTxPending || (spinsLeft !== null && spinsLeft <= 0)}
-                className="neo-btn bg-[#0000ff] text-white text-xs font-extrabold px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="neo-btn bg-[#E6007A] text-white text-xs font-extrabold px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {spinTxPending ? 'CONFIRMING TX…' : isSpinningWheel ? 'SPINNING...' : 'SPIN NOW'}
               </button>
@@ -1457,7 +1457,7 @@ export function GamePage() {
         >
           <div className="neo-card bg-white border-2 border-black w-full max-w-sm p-3 space-y-2" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Select Market</h2>
+              <h2 className="font-extrabold text-[#E6007A] text-sm uppercase">Select Market</h2>
               <button
                 type="button"
                 onClick={() => setShowMarketModal(false)}
@@ -1484,7 +1484,7 @@ export function GamePage() {
         >
           <div className="neo-card bg-white border-2 border-black w-full max-w-sm p-3 space-y-2" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Bet Amount</h2>
+              <h2 className="font-extrabold text-[#E6007A] text-sm uppercase">Bet Amount</h2>
               <button
                 type="button"
                 onClick={() => setShowBetModal(false)}
@@ -1526,7 +1526,7 @@ export function GamePage() {
             onClose={() => setLastResult(null)}
           />
           <button type="button" onClick={() => setLastResult(null)}
-            className="neo-btn bg-[#0000ff] text-white text-xs font-bold px-2 py-1.5">
+            className="neo-btn bg-[#E6007A] text-white text-xs font-bold px-2 py-1.5">
             ✕
           </button>
         </div>
@@ -1538,10 +1538,10 @@ export function GamePage() {
           onClick={() => !depositPending && setShowDeposit(false)}
         >
           <div className="neo-card bg-white border-2 border-black w-full max-w-xs p-4 space-y-3" onClick={e => e.stopPropagation()}>
-            <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Deposit ETH</h2>
-            <p className="text-[10px] text-gray-600 font-bold">Sends ETH to treasury on Base. Balance credited after confirmation.</p>
+            <h2 className="font-extrabold text-[#E6007A] text-sm uppercase">Deposit PAS</h2>
+            <p className="text-[10px] text-gray-600 font-bold">Sends WND to treasury on Polkadot EVM Testnet. Balance credited after confirmation.</p>
             <p className="text-[10px] font-bold text-black">
-              Wallet: <span className="text-[#0000ff] font-extrabold">{walletBalanceData ? walletBalanceEth.toFixed(6) : '···'} ETH</span>
+              Wallet: <span className="text-[#E6007A] font-extrabold">{walletBalanceData ? walletBalanceEth.toFixed(6) : '···'} PAS</span>
             </p>
             <div className="flex gap-1.5">
               {([0.2, 0.5, 0.75, 1] as const).map((pct) => {
@@ -1553,7 +1553,7 @@ export function GamePage() {
                     type="button"
                     onClick={() => setDepositAmount(amt.toFixed(6))}
                     className={`flex-1 py-1.5 text-[10px] font-bold border-2 border-black transition
-                      ${isSelected ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]' : 'bg-white text-black shadow-[2px_2px_0px_#000]'}`}
+                      ${isSelected ? 'bg-[#E6007A] text-white shadow-[2px_2px_0px_#000]' : 'bg-white text-black shadow-[2px_2px_0px_#000]'}`}
                   >
                     {pct === 1 ? 'Max' : `${pct * 100}%`}
                   </button>
@@ -1573,9 +1573,9 @@ export function GamePage() {
               type="button"
               disabled={depositPending || !(parseFloat(depositAmount) > 0) || parseFloat(depositAmount) > walletBalanceEth}
               onClick={handleDeposit}
-              className="neo-btn w-full bg-[#0000ff] text-white text-sm font-extrabold py-2.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="neo-btn w-full bg-[#E6007A] text-white text-sm font-extrabold py-2.5 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {depositPending ? 'CONFIRMING...' : `DEPOSIT ${depositAmount || '0'} ETH`}
+              {depositPending ? 'CONFIRMING...' : `DEPOSIT ${depositAmount || '0'} PAS`}
             </button>
           </div>
         </div>
@@ -1587,14 +1587,14 @@ export function GamePage() {
           onClick={() => !withdrawPending && setShowWithdraw(false)}
         >
           <div className="neo-card bg-white border-2 border-black w-full max-w-xs p-4 space-y-3" onClick={e => e.stopPropagation()}>
-            <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Withdraw ETH</h2>
+            <h2 className="font-extrabold text-[#E6007A] text-sm uppercase">Withdraw PAS</h2>
             <p className="text-[10px] text-gray-600 font-bold">
               Request is signed by server; you claim on-chain.
-              Main withdrawable: {withdrawableBalance.toFixed(6)} ETH · Flywheel: {freeSpinBalance.toFixed(6)} ETH · Contract: {contractBalanceEth.toFixed(6)} ETH
+              Main withdrawable: {withdrawableBalance.toFixed(6)} PAS · Flywheel: {freeSpinBalance.toFixed(6)} PAS · Contract: {contractBalanceEth.toFixed(6)} PAS
             </p>
             {contractShortfall && (
-              <div className="bg-[#0000ff]/10 border-2 border-black shadow-[2px_2px_0px_#000] px-3 py-2 text-[10px] font-bold text-black">
-                We&apos;re growing - we&apos;re on it. Right now you can withdraw up to {maxWithdraw.toFixed(6)} ETH until the next cleanup. Thanks for your patience.
+              <div className="bg-[#E6007A]/10 border-2 border-black shadow-[2px_2px_0px_#000] px-3 py-2 text-[10px] font-bold text-black">
+                We&apos;re growing - we&apos;re on it. Right now you can withdraw up to {maxWithdraw.toFixed(6)} PAS until the next cleanup. Thanks for your patience.
               </div>
             )}
             <div className="flex gap-1.5">
@@ -1622,9 +1622,9 @@ export function GamePage() {
               type="button"
               disabled={withdrawPending || !(parseFloat(withdrawAmount) > 0) || parseFloat(withdrawAmount) > maxWithdraw}
               onClick={handleWithdraw}
-              className="neo-btn w-full bg-[#0000ff] text-white text-sm font-extrabold py-2.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="neo-btn w-full bg-[#E6007A] text-white text-sm font-extrabold py-2.5 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {withdrawPending ? 'CONFIRMING...' : `WITHDRAW ${withdrawAmount || '0'} ETH`}
+              {withdrawPending ? 'CONFIRMING...' : `WITHDRAW ${withdrawAmount || '0'} PAS`}
             </button>
           </div>
         </div>
@@ -1636,7 +1636,7 @@ export function GamePage() {
           onClick={() => setShowDisconnectModal(false)}
         >
           <div className="neo-card bg-white border-2 border-black w-full max-w-xs p-4 space-y-3" onClick={e => e.stopPropagation()}>
-            <h2 className="font-extrabold text-[#0000ff] text-sm uppercase">Disconnect Wallet</h2>
+            <h2 className="font-extrabold text-[#E6007A] text-sm uppercase">Disconnect Wallet</h2>
             <p className="text-[11px] text-gray-700 font-bold">
               Connected as <span className="text-black">{connectedAddress ? short(connectedAddress) : ''}</span>
             </p>
@@ -1654,7 +1654,7 @@ export function GamePage() {
                   disconnect();
                   setShowDisconnectModal(false);
                 }}
-                className="neo-btn flex-1 bg-[#0000ff] text-white text-[11px] font-extrabold py-2"
+                className="neo-btn flex-1 bg-[#E6007A] text-white text-[11px] font-extrabold py-2"
               >
                 DISCONNECT
               </button>
@@ -1721,11 +1721,11 @@ export function GamePage() {
                       }}
                       className={`neo-btn px-2 py-1 text-[10px] font-extrabold border-2 border-black ${
                         betSource === 'main'
-                          ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                          ? 'bg-[#E6007A] text-white shadow-[2px_2px_0px_#000]'
                           : 'bg-white text-black'
                       }`}
                     >
-                      Main ({withdrawableBalance.toFixed(3)} ETH)
+                      Main ({withdrawableBalance.toFixed(3)} PAS)
                     </button>
                     <button
                       type="button"
@@ -1737,11 +1737,11 @@ export function GamePage() {
                       }}
                       className={`neo-btn px-2 py-1 text-[10px] font-extrabold border-2 border-black ${
                         betSource === 'flywheel'
-                          ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
+                          ? 'bg-[#E6007A] text-white shadow-[2px_2px_0px_#000]'
                           : 'bg-white text-black'
                       }`}
                     >
-                      Flywheel ({freeSpinBalance.toFixed(3)} ETH)
+                      Flywheel ({freeSpinBalance.toFixed(3)} PAS)
                     </button>
                   </div>
                 </div>
@@ -1761,7 +1761,7 @@ export function GamePage() {
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto p-1">
                 <div className="bg-white border-2 border-black shadow-[3px_3px_0px_#000]">
-                  <div className="px-2.5 py-2 border-b-2 border-black bg-[#0000ff]">
+                  <div className="px-2.5 py-2 border-b-2 border-black bg-[#E6007A]">
                     <h3 className="text-[13px] font-extrabold text-white uppercase tracking-wider">
                       Latest 10 History
                     </h3>
@@ -1772,7 +1772,7 @@ export function GamePage() {
                     ) : (
                       <table className="w-full border-2 border-black text-[13px]">
                         <thead>
-                          <tr className="bg-[#0000ff]/10 border-b-2 border-black">
+                          <tr className="bg-[#E6007A]/10 border-b-2 border-black">
                             <th className="text-left font-extrabold uppercase text-black px-2 py-2">Result</th>
                             <th className="text-right font-extrabold uppercase text-black px-2 py-2">Amount</th>
                             <th className="text-right font-extrabold uppercase text-black px-2 py-2">P/L</th>
@@ -1781,11 +1781,11 @@ export function GamePage() {
                         <tbody>
                           {latestTenHistory.map((h) => (
                             <tr key={h.betId} className="border-b border-black/20 last:border-b-0">
-                              <td className={`px-2 py-2.5 font-extrabold uppercase ${h.won ? 'text-[#0000ff]' : 'text-black'}`}>
+                              <td className={`px-2 py-2.5 font-extrabold uppercase ${h.won ? 'text-[#E6007A]' : 'text-black'}`}>
                                 {h.won ? 'Win' : 'Loss'}
                               </td>
-                              <td className="px-2 py-2.5 text-right font-bold text-black">{h.amount.toFixed(4)} ETH</td>
-                              <td className={`px-2 py-2.5 text-right font-extrabold ${h.won ? 'text-[#0000ff]' : 'text-black'}`}>
+                              <td className="px-2 py-2.5 text-right font-bold text-black">{h.amount.toFixed(4)} PAS</td>
+                              <td className={`px-2 py-2.5 text-right font-extrabold ${h.won ? 'text-[#E6007A]' : 'text-black'}`}>
                                 {h.won ? `+${h.payout.toFixed(4)}` : `-${h.amount.toFixed(4)}`}
                               </td>
                             </tr>
@@ -1806,18 +1806,18 @@ export function GamePage() {
           <div className="flex-1 overflow-y-auto bg-white px-3 py-3">
             <div className="w-full md:w-1/2 md:min-w-[520px] md:max-w-[720px] mx-auto">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="font-extrabold text-[#0000ff] text-base uppercase">Global Leaderboard</h2>
-                <span className="neo-badge bg-white text-[#0000ff] text-[11px] font-bold px-2 py-0.5">
+                <h2 className="font-extrabold text-[#E6007A] text-base uppercase">Global Leaderboard</h2>
+                <span className="neo-badge bg-white text-[#E6007A] text-[11px] font-bold px-2 py-0.5">
                   TOP VOLUME PLAYERS
                 </span>
               </div>
               <p className="text-[11px] text-gray-600 font-bold mb-2">
-                Ranked by total amount bet. <span className="text-[#0000ff] font-extrabold">Top 10 players</span> share a $50 prize pot based on total volume bet.
+                Ranked by total amount bet. <span className="text-[#E6007A] font-extrabold">Top 10 players</span> share a $50 prize pot based on total volume bet.
               </p>
 
               {loadingLeaders ? (
                 <div className="flex items-center justify-center py-10">
-                  <span className="neo-btn bg-[#0000ff] text-white text-xs font-bold px-4 py-2 animate-pulse pointer-events-none">
+                  <span className="neo-btn bg-[#E6007A] text-white text-xs font-bold px-4 py-2 animate-pulse pointer-events-none">
                     LOADING...
                   </span>
                 </div>
@@ -1830,9 +1830,9 @@ export function GamePage() {
                 <div className="space-y-2">
                   {leaders.map((l) => {
                     const isMe = connectedAddress && l.address.toLowerCase() === connectedAddress.toLowerCase();
-                    let rankBg = 'bg-[#0000ff]';
+                    let rankBg = 'bg-[#E6007A]';
                     let rankColor = 'text-white';
-                    if (l.rank === 1) { rankBg = 'bg-[#0000ff]'; rankColor = 'text-white'; }
+                    if (l.rank === 1) { rankBg = 'bg-[#E6007A]'; rankColor = 'text-white'; }
                     else if (l.rank === 2) { rankBg = 'bg-[#C0C0C0]'; rankColor = 'text-black'; }
                     else if (l.rank === 3) { rankBg = 'bg-[#CD7F32]'; rankColor = 'text-black'; }
                     const name = l.displayName || l.username || short(l.address);
@@ -1840,7 +1840,7 @@ export function GamePage() {
 
                     return (
                       <div key={l.address}
-                        className={`border-3 border-black shadow-[3px_3px_0px_#000] px-3 py-2.5 ${isMe ? 'bg-white ring-2 ring-[#0000ff]' : 'bg-white'}`}>
+                        className={`border-3 border-black shadow-[3px_3px_0px_#000] px-3 py-2.5 ${isMe ? 'bg-white ring-2 ring-[#E6007A]' : 'bg-white'}`}>
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                           <div className={`neo-badge ${rankBg} ${rankColor} text-xs font-extrabold w-8 h-8 flex items-center justify-center flex-shrink-0`}>
                             {l.rank <= 3 ? ['🥇', '🥈', '🥉'][l.rank - 1] : `#${l.rank}`}
@@ -1851,9 +1851,9 @@ export function GamePage() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-black text-[13px] font-extrabold truncate">{name}</span>
-                              {isMe && <span className="neo-badge bg-[#0000ff] text-white text-[10px] font-bold px-1 py-0">YOU</span>}
+                              {isMe && <span className="neo-badge bg-[#E6007A] text-white text-[10px] font-bold px-1 py-0">YOU</span>}
                               {l.prizeEligible && (
-                                <span className="neo-badge bg-[#0000ff] text-white text-[10px] font-bold px-1 py-0">
+                                <span className="neo-badge bg-[#E6007A] text-white text-[10px] font-bold px-1 py-0">
                                   TOP 10 PRIZE
                                 </span>
                               )}
@@ -1862,14 +1862,14 @@ export function GamePage() {
                               <span className="text-gray-500 text-[11px] font-bold">Dep: {l.totalDeposited.toFixed(4)}</span>
                               <span className="text-gray-500 text-[11px] font-bold">Bet: {l.totalBetted.toFixed(4)}</span>
                               <span className="text-gray-500 text-[11px] font-bold">Trades: {l.totalBets}</span>
-                              <span className="text-[#0000ff] text-[11px] font-bold">{l.winRate.toFixed(0)}% win</span>
-                              <span className="text-[#0000ff] text-[11px] font-bold">{wlLabel}</span>
-                              <span className="text-[#0000ff] text-[11px] font-bold">Best: {l.biggestWin.toFixed(4)}</span>
+                              <span className="text-[#E6007A] text-[11px] font-bold">{l.winRate.toFixed(0)}% win</span>
+                              <span className="text-[#E6007A] text-[11px] font-bold">{wlLabel}</span>
+                              <span className="text-[#E6007A] text-[11px] font-bold">Best: {l.biggestWin.toFixed(4)}</span>
                             </div>
                           </div>
                           <div className="text-left sm:text-right flex-shrink-0">
-                            <span className="text-[#0000ff] text-sm font-extrabold">{l.totalWinnings.toFixed(6)}</span>
-                            <div className="text-[11px] text-gray-500 font-bold">ETH WON</div>
+                            <span className="text-[#E6007A] text-sm font-extrabold">{l.totalWinnings.toFixed(6)}</span>
+                            <div className="text-[11px] text-gray-500 font-bold">PAS WON</div>
                           </div>
                         </div>
                       </div>
@@ -1886,7 +1886,7 @@ export function GamePage() {
           <div className="flex-1 flex flex-col overflow-hidden bg-white">
             <div className="w-full md:w-1/2 md:min-w-[520px] md:max-w-[720px] mx-auto flex flex-col min-h-0 flex-1">
               <div className="shrink-0 px-3 py-2 flex items-center justify-between border-b-2 border-black/20">
-                <h2 className="font-extrabold text-[#0000ff] text-base uppercase">Trade History</h2>
+                <h2 className="font-extrabold text-[#E6007A] text-base uppercase">Trade History</h2>
                 {historyTotal > 0 && (
                   <span className="text-[12px] font-bold text-gray-500">
                     <AnimatedValue value={historyTotal} decimals={0} /> total
@@ -1900,7 +1900,7 @@ export function GamePage() {
                   </div>
                 ) : historyLoading ? (
                   <div className="flex items-center justify-center py-10">
-                    <span className="neo-btn bg-[#0000ff] text-white text-xs font-bold px-4 py-2 animate-pulse pointer-events-none">
+                    <span className="neo-btn bg-[#E6007A] text-white text-xs font-bold px-4 py-2 animate-pulse pointer-events-none">
                       LOADING...
                     </span>
                   </div>
@@ -1955,18 +1955,18 @@ export function GamePage() {
                     type="button"
                     onClick={() => setHistoryPage(p => Math.max(0, p - 1))}
                     disabled={historyPage === 0}
-                    className="neo-btn bg-white text-[#0000ff] text-[12px] font-bold px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="neo-btn bg-white text-[#E6007A] text-[12px] font-bold px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     ← PREV
                   </button>
-                  <span className="text-[12px] font-bold text-[#0000ff] shrink-0 order-first w-full text-center sm:order-none sm:w-auto">
+                  <span className="text-[12px] font-bold text-[#E6007A] shrink-0 order-first w-full text-center sm:order-none sm:w-auto">
                     Page {historyPage + 1} of {Math.max(1, Math.ceil(historyTotal / HISTORY_PAGE_SIZE))}
                   </span>
                   <button
                     type="button"
                     onClick={() => setHistoryPage(p => p + 1)}
                     disabled={(historyPage + 1) * HISTORY_PAGE_SIZE >= historyTotal}
-                    className="neo-btn bg-white text-[#0000ff] text-[12px] font-bold px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="neo-btn bg-white text-[#E6007A] text-[12px] font-bold px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     NEXT →
                   </button>
@@ -1981,8 +1981,8 @@ export function GamePage() {
           <div className="flex-1 flex flex-col overflow-hidden bg-white">
             <div className="w-full md:w-1/2 md:min-w-[520px] md:max-w-[720px] mx-auto flex flex-col min-h-0 flex-1">
               <div className="shrink-0 px-3 py-2">
-                <h2 className="font-extrabold text-[#0000ff] text-base uppercase">Profile</h2>
-                <p className="text-[11px] text-gray-500 font-bold mt-0.5">Deposits & withdrawals · click tx for BaseScan</p>
+                <h2 className="font-extrabold text-[#E6007A] text-base uppercase">Profile</h2>
+                <p className="text-[11px] text-gray-500 font-bold mt-0.5">Deposits & withdrawals · click tx for Blockscout</p>
               </div>
               <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
                 {!connectedAddress ? (
@@ -1991,7 +1991,7 @@ export function GamePage() {
                   </div>
                 ) : profileLoading ? (
                   <div className="flex justify-center py-10">
-                    <span className="neo-btn bg-[#0000ff] text-white text-xs font-bold px-4 py-2 animate-pulse pointer-events-none">LOADING PULSE...</span>
+                    <span className="neo-btn bg-[#E6007A] text-white text-xs font-bold px-4 py-2 animate-pulse pointer-events-none">LOADING PULSE...</span>
                   </div>
                 ) : (
                   <>
@@ -2003,8 +2003,8 @@ export function GamePage() {
                         <div className="space-y-1.5">
                           {profileStats.deposits.map((d) => (
                             <div key={d.txHash} className="flex items-center justify-between gap-2 bg-white border-2 border-black shadow-[3px_3px_0px_#000] px-3 py-2">
-                              <span className="text-[#0000ff] text-[12px] font-bold">+{d.amount.toFixed(6)} ETH</span>
-                              <a href={BASESCAN_TX_URL(d.txHash)} target="_blank" rel="noopener noreferrer" className="text-[12px] font-bold text-[#0000ff] underline truncate max-w-[110px] sm:max-w-[140px]">
+                              <span className="text-[#E6007A] text-[12px] font-bold">+{d.amount.toFixed(6)} PAS</span>
+                              <a href={BASESCAN_TX_URL(d.txHash)} target="_blank" rel="noopener noreferrer" className="text-[12px] font-bold text-[#E6007A] underline truncate max-w-[110px] sm:max-w-[140px]">
                                 {d.txHash.slice(0, 10)}…{d.txHash.slice(-8)}
                               </a>
                             </div>
@@ -2013,19 +2013,19 @@ export function GamePage() {
                       )}
                     </div>
                     <div>
-                      <h3 className="text-[12px] font-bold text-gray-500 uppercase tracking-wide mb-2">Withdrawals ({profileStats?.withdrawals?.length ?? 0}) · Total: {profileStats?.totalWithdrawn?.toFixed(6) ?? '0'} ETH</h3>
+                      <h3 className="text-[12px] font-bold text-gray-500 uppercase tracking-wide mb-2">Withdrawals ({profileStats?.withdrawals?.length ?? 0}) · Total: {profileStats?.totalWithdrawn?.toFixed(6) ?? '0'} PAS</h3>
                       {!profileStats?.withdrawals?.length ? (
                         <p className="text-gray-500 text-[12px] font-bold">No withdrawals yet</p>
                       ) : (
                         <div className="space-y-1.5">
                           {profileStats.withdrawals.map((w, i) => (
                             <div key={`${w.nonce}-${i}`} className="flex items-center justify-between gap-2 bg-white border-2 border-black shadow-[3px_3px_0px_#000] px-3 py-2">
-                              <span className="text-[#0000ff] text-[12px] font-bold">−{w.amount.toFixed(6)} ETH</span>
-                              <span className={`text-[11px] font-bold px-2 py-0.5 ${w.status === 'confirmed' ? 'bg-[#0000ff] text-white' : w.status === 'failed' ? 'bg-black text-white' : 'bg-white text-[#0000ff]'}`}>
+                              <span className="text-[#E6007A] text-[12px] font-bold">−{w.amount.toFixed(6)} PAS</span>
+                              <span className={`text-[11px] font-bold px-2 py-0.5 ${w.status === 'confirmed' ? 'bg-[#E6007A] text-white' : w.status === 'failed' ? 'bg-black text-white' : 'bg-white text-[#E6007A]'}`}>
                                 {w.status === 'pending' ? 'PENDING' : w.status === 'failed' ? 'FAILED' : 'CONFIRMED'}
                               </span>
                               {w.txHash ? (
-                                <a href={BASESCAN_TX_URL(w.txHash)} target="_blank" rel="noopener noreferrer" className="text-[12px] font-bold text-[#0000ff] underline truncate max-w-[96px] sm:max-w-[120px]">
+                                <a href={BASESCAN_TX_URL(w.txHash)} target="_blank" rel="noopener noreferrer" className="text-[12px] font-bold text-[#E6007A] underline truncate max-w-[96px] sm:max-w-[120px]">
                                   {w.txHash.slice(0, 8)}…{w.txHash.slice(-6)}
                                 </a>
                               ) : (
@@ -2041,8 +2041,8 @@ export function GamePage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div className="bg-white border-2 border-black shadow-[3px_3px_0px_#000] px-3 py-2">
                           <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Protocol TVL</p>
-                          <p className="text-[18px] leading-tight font-extrabold text-[#0000ff] mt-0.5">
-                            <AnimatedValue value={tvl} decimals={6} suffix=" ETH" />
+                          <p className="text-[18px] leading-tight font-extrabold text-[#E6007A] mt-0.5">
+                            <AnimatedValue value={tvl} decimals={6} suffix=" PAS" />
                           </p>
                         </div>
                         {connectedAddress && userStats && (
@@ -2050,12 +2050,12 @@ export function GamePage() {
                             <div className="bg-white border-2 border-black shadow-[3px_3px_0px_#000] px-3 py-2">
                               <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Deposited</p>
                               <p className="text-[16px] leading-tight font-extrabold text-black mt-0.5">
-                                <AnimatedValue value={userStats.totalDeposited} decimals={4} suffix=" ETH" />
+                                <AnimatedValue value={userStats.totalDeposited} decimals={4} suffix=" PAS" />
                               </p>
                             </div>
                             <div className="bg-white border-2 border-black shadow-[3px_3px_0px_#000] px-3 py-2">
                               <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Win Rate</p>
-                              <p className="text-[16px] leading-tight font-extrabold text-[#0000ff] mt-0.5">
+                              <p className="text-[16px] leading-tight font-extrabold text-[#E6007A] mt-0.5">
                                 <AnimatedValue value={userStats.winRate} decimals={1} suffix="%" />
                               </p>
                             </div>
@@ -2148,8 +2148,8 @@ function QuickActionBtn({
       onClick={onClick}
       className={`h-11 px-3 rounded-full flex items-center justify-center border-2 border-black transition-all text-[10px] font-extrabold tracking-wide ${className}
         ${active
-          ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
-          : 'bg-white text-[#0000ff] hover:bg-[#0000ff]/10 active:bg-[#0000ff]/20'}`}
+          ? 'bg-[#E6007A] text-white shadow-[2px_2px_0px_#000]'
+          : 'bg-white text-[#E6007A] hover:bg-[#E6007A]/10 active:bg-[#E6007A]/20'}`}
     >
       {label}
     </button>
@@ -2161,8 +2161,8 @@ function TabBtn({ active, icon, onClick }: { active: boolean; icon: string; onCl
     <button type="button" onClick={onClick}
       className={`w-11 h-11 rounded-full flex items-center justify-center border-2 border-black transition-all
         ${active
-          ? 'bg-[#0000ff] text-white shadow-[2px_2px_0px_#000]'
-          : 'bg-white text-[#0000ff] hover:bg-[#0000ff]/10 active:bg-[#0000ff]/20'}`}>
+          ? 'bg-[#E6007A] text-white shadow-[2px_2px_0px_#000]'
+          : 'bg-white text-[#E6007A] hover:bg-[#E6007A]/10 active:bg-[#E6007A]/20'}`}>
       <span className="text-lg leading-none">{icon}</span>
     </button>
   );

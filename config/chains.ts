@@ -1,50 +1,55 @@
 import { defineChain } from 'viem'
 import { http, createConfig } from 'wagmi'
 
-export const baseMainnet = defineChain({
-  id: 8453,
-  name: 'Base',
-  network: 'base',
+export const polkadotTestnet = defineChain({
+  id: 420420417,
+  name: 'Polkadot EVM Testnet',
+  network: 'polkadot-evm-testnet',
   nativeCurrency: {
     decimals: 18,
-    name: 'Ether',
-    symbol: 'ETH',
+    name: 'Westend',
+    symbol: 'WND',
   },
   rpcUrls: {
     default: {
-      http: ['https://mainnet.base.org'],
+      http: [
+        (process.env.NEXT_PUBLIC_EVM_RPC_URL as string | undefined) ??
+          'https://eth-rpc-testnet.polkadot.io',
+      ],
     },
     public: {
-      http: ['https://mainnet.base.org'],
+      http: [
+        (process.env.NEXT_PUBLIC_EVM_RPC_URL as string | undefined) ??
+          'https://eth-rpc-testnet.polkadot.io',
+      ],
     },
   },
   blockExplorers: {
     default: {
-      name: 'BaseScan',
-      url: 'https://basescan.org',
+      name: 'Subscan',
+      url: 'https://evm-testnet.subscan.io',
     },
   },
-  contracts: {
-    multicall3: {
-      address: '0xcA11bde05977b3631167028862bE2a173976CA11',
-      blockCreated: 1059647,
-    },
-  },
-  testnet: false,
+  testnet: true,
 })
 
-// Backward-compatible alias for existing imports.
-export const baseSepolia = baseMainnet
-export const monadTestnet = baseMainnet
+// Backward-compatible aliases for existing imports.
+export const baseMainnet = polkadotTestnet
+export const baseSepolia = polkadotTestnet
+export const monadTestnet = polkadotTestnet
 
 export const wagmiConfig = createConfig({
-  chains: [baseMainnet],
+  chains: [polkadotTestnet],
   transports: {
-    [baseMainnet.id]: http('https://mainnet.base.org', {
+    [polkadotTestnet.id]: http(
+      (process.env.NEXT_PUBLIC_EVM_RPC_URL as string | undefined) ??
+        'https://eth-rpc-testnet.polkadot.io',
+      {
       retryCount: 3,
       retryDelay: 1000,
       timeout: 30000,
-    }),
+      }
+    ),
   },
 })
 

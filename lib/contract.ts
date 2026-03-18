@@ -1,4 +1,4 @@
-export const contractAddress = "0x4d60d7f351dab97f35512f694a8b2d1b64aa14f8" as const;
+export const contractAddress = "0xD91F640F1f87acf318DF0C00426e3a6bdaBB4354" as const;
 /** Treasury = Blitz contract for deposits and withdrawals */
 export const dailySpinContractAddress = "0xddd570b25d5b2c6344eddacceea3dadbca731d78" as const;
 
@@ -192,8 +192,8 @@ export const dailySpinContractABI = [
   }
 ]
 export const TREASURY = contractAddress;
-export const BASE_CHAIN_ID = 8453;
-export const BASESCAN_TX_URL = (txHash: string) => `https://basescan.org/tx/${txHash}`;
+export const BASE_CHAIN_ID = 420420417;
+export const BASESCAN_TX_URL = (txHash: string) => `https://blockscout-testnet.polkadot.io/tx/${txHash}`;
 
 export const contractABI = [
   {

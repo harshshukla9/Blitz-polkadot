@@ -26,7 +26,7 @@ export function WithdrawModal({
 
   if (!isOpen || !walletAddress) return null
 
-  const balanceInETH = parseFloat(formatEther(currentBalance))
+  const balanceInPAS = parseFloat(formatEther(currentBalance))
   const amountNum = parseFloat(amount || '0')
 
   const resetAndClose = () => {
@@ -52,8 +52,8 @@ export function WithdrawModal({
     }
 
     const gasBuffer = 0.001
-    if (amountNum > balanceInETH - gasBuffer) {
-      toast.error(`Amount exceeds balance (minus ${gasBuffer} ETH for gas)`)
+    if (amountNum > balanceInPAS - gasBuffer) {
+      toast.error(`Amount exceeds balance (minus ${gasBuffer} PAS for gas)`)
       return
     }
 
@@ -93,7 +93,7 @@ export function WithdrawModal({
             <button
               onClick={resetAndClose}
               disabled={isLoading}
-              className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-[#0000ff]/10 transition-colors disabled:opacity-50 text-black border border-black"
+              className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-[#E6007A]/10 transition-colors disabled:opacity-50 text-black border border-black"
             >
               X
             </button>
@@ -110,7 +110,7 @@ export function WithdrawModal({
                 onChange={(e) => setToAddress(e.target.value)}
                 placeholder="0x..."
                 disabled={isLoading || success}
-                className="w-full px-4 py-3 bg-white border-2 border-black rounded-md text-black placeholder-gray-500 focus:border-[#0000ff] focus:outline-none disabled:opacity-50 font-mono text-sm"
+                className="w-full px-4 py-3 bg-white border-2 border-black rounded-md text-black placeholder-gray-500 focus:border-[#E6007A] focus:outline-none disabled:opacity-50 font-mono text-sm"
               />
             </div>
 
@@ -120,7 +120,7 @@ export function WithdrawModal({
                   Amount
                 </label>
                 <span className="text-xs text-gray-600">
-                  Balance: <span className="text-[#0000ff] font-semibold">{balanceInETH.toFixed(4)} ETH</span>
+                  Balance: <span className="text-[#E6007A] font-semibold">{balanceInPAS.toFixed(4)} PAS</span>
                 </span>
               </div>
               <div className="relative">
@@ -131,14 +131,14 @@ export function WithdrawModal({
                   placeholder="0.0"
                   step="0.0001"
                   min="0"
-                  max={balanceInETH}
+                  max={balanceInPAS}
                   disabled={isLoading || success}
-                  className="w-full px-4 py-3 bg-white border-2 border-black rounded-md text-black placeholder-gray-500 focus:border-[#0000ff] focus:outline-none disabled:opacity-50 pr-16"
+                  className="w-full px-4 py-3 bg-white border-2 border-black rounded-md text-black placeholder-gray-500 focus:border-[#E6007A] focus:outline-none disabled:opacity-50 pr-16"
                 />
                 <button
-                  onClick={() => setAmount(Math.max(balanceInETH - 0.001, 0).toFixed(4))}
+                  onClick={() => setAmount(Math.max(balanceInPAS - 0.001, 0).toFixed(4))}
                   disabled={isLoading || success}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#0000ff] hover:text-[#0000ff]/80 transition-colors disabled:opacity-50"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#E6007A] hover:text-[#E6007A]/80 transition-colors disabled:opacity-50"
                 >
                   MAX
                 </button>
@@ -146,7 +146,7 @@ export function WithdrawModal({
             </div>
 
             {success && (
-              <div className="bg-[#0000ff]/10 border-2 border-black rounded-md p-3">
+              <div className="bg-[#E6007A]/10 border-2 border-black rounded-md p-3">
                 <p className="text-sm text-black font-semibold">Withdrawal successful</p>
               </div>
             )}
@@ -154,14 +154,14 @@ export function WithdrawModal({
             <button
               onClick={handleWithdraw}
               disabled={isLoading || success || !toAddress || !amount}
-              className="w-full py-4 bg-[#0000ff] border-2 border-black rounded-md text-white font-bold text-lg hover:bg-[#0000ff]/80 transition-all shadow-[3px_3px_0px_#000] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-4 bg-[#E6007A] border-2 border-black rounded-md text-white font-bold text-lg hover:bg-[#E6007A]/80 transition-all shadow-[3px_3px_0px_#000] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? 'Processing...' : success ? 'Success' : 'Withdraw'}
             </button>
 
-                <div className="bg-[#0000ff]/10 border-2 border-black rounded-md p-3">
+                <div className="bg-[#E6007A]/10 border-2 border-black rounded-md p-3">
                 <p className="text-xs text-black">
-                Withdrawals are sent on <strong>Base</strong>. A small amount (~0.001 ETH) is reserved for gas.
+                Withdrawals are sent on <strong>Polkadot EVM Testnet</strong>. A small amount (~0.001 PAS) is reserved for gas.
                 </p>
                 </div>
           </div>

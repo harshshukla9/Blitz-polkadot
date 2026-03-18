@@ -190,8 +190,8 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
           ]);
           showToast(
             result.won
-              ? `🎉 WON! +${result.payout.toFixed(6)} ETH on ${ASSET_LABEL[pred.asset]} ${pred.direction.toUpperCase()}`
-              : `❌ LOST ${pred.amount.toFixed(6)} ETH on ${ASSET_LABEL[pred.asset]}`
+              ? `🎉 WON! +${result.payout.toFixed(6)} PAS on ${ASSET_LABEL[pred.asset]} ${pred.direction.toUpperCase()}`
+              : `❌ LOST ${pred.amount.toFixed(6)} PAS on ${ASSET_LABEL[pred.asset]}`
           );
           if (userAddress) fetchBalance(userAddress);
           setTimeout(() => {
@@ -254,7 +254,7 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
         playSelectSound();
         fetchBalance(userAddress);
         showToast(
-          `${direction === 'long' ? '▲ LONG' : '▼ SHORT'} ${amount.toFixed(6)} ETH on ${
+          `${direction === 'long' ? '▲ LONG' : '▼ SHORT'} ${amount.toFixed(6)} PAS on ${
             ASSET_LABEL[selectedAsset]
           } ${timeframe}s`
         );
@@ -364,7 +364,7 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
           >
             <div className="text-4xl mb-1">{r.won ? '🎉' : '💸'}</div>
             <div className="text-xl font-black" style={{ color: r.won ? '#16a34a' : '#dc2626' }}>
-              {r.won ? `+${r.payout.toFixed(6)} ETH` : 'LOST'}
+              {r.won ? `+${r.payout.toFixed(6)} PAS` : 'LOST'}
             </div>
             <div className="text-xs mt-1 text-gray-500">
               {ASSET_LABEL[r.asset]} · {r.direction.toUpperCase()} · {r.timeframe}s
@@ -383,8 +383,8 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
             className={`shrink-0 px-3 py-1 text-[11px] font-bold uppercase rounded border-2 transition-all
               ${
                 selectedAsset === asset
-                  ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
-                  : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+                  ? 'bg-[#E6007A] text-white border-black shadow-[2px_2px_0px_#000]'
+                  : 'bg-white text-black border-black/30 hover:border-[#E6007A] hover:text-[#E6007A]'
               }`}
           >
             {ASSET_LABEL[asset]}
@@ -405,7 +405,7 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
           )}
         </div>
         <div className="text-right">
-          <div className="text-[#0000ff] text-lg sm:text-xl font-extrabold tabular-nums">
+          <div className="text-[#E6007A] text-lg sm:text-xl font-extrabold tabular-nums">
             {currentPrice > 0 ? formatPrice(currentPrice, selectedAsset) : '—'}
           </div>
         </div>
@@ -437,8 +437,8 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
                 className={`flex-1 py-1 text-[10px] font-bold uppercase rounded border-2 transition-all
                   ${
                     selectedTimeframe === value
-                      ? 'bg-[#0000ff] text-white border-black shadow-[2px_2px_0px_#000]'
-                      : 'bg-white text-black border-black/30 hover:border-[#0000ff] hover:text-[#0000ff]'
+                      ? 'bg-[#E6007A] text-white border-black shadow-[2px_2px_0px_#000]'
+                      : 'bg-white text-black border-black/30 hover:border-[#E6007A] hover:text-[#E6007A]'
                   }`}
               >
                 {label}
@@ -458,12 +458,12 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
               onChange={(e) => setBetAmount(e.target.value)}
               className="flex-1 neo-input text-sm font-mono font-bold"
             />
-            <span className="text-[11px] font-bold text-gray-500">ETH</span>
+            <span className="text-[11px] font-bold text-gray-500">PAS</span>
             <button
               type="button"
               disabled={!canHalf}
               onClick={() => canHalf && setBetAmount(Math.max(0.000001, num / 2).toFixed(6))}
-              className="neo-btn px-2 py-1 text-xs font-extrabold border-2 border-black bg-white text-[#0000ff] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="neo-btn px-2 py-1 text-xs font-extrabold border-2 border-black bg-white text-[#E6007A] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               ½
             </button>
@@ -471,11 +471,11 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
               type="button"
               disabled={!canDouble}
               onClick={() => canDouble && setBetAmount(Math.min(num * 2, balance).toFixed(6))}
-              className="neo-btn px-2 py-1 text-xs font-extrabold border-2 border-black bg-white text-[#0000ff] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              className="neo-btn px-2 py-1 text-xs font-extrabold border-2 border-black bg-white text-[#E6007A] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
             >
               2×
             </button>
-            <span className="text-[10px] ml-1 text-gray-500">Bal: {balance.toFixed(4)} ETH</span>
+            <span className="text-[10px] ml-1 text-gray-500">Bal: {balance.toFixed(4)} PAS</span>
           </div>
 
           {/* Selected timeframe card */}
@@ -494,7 +494,7 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
 
             {historyRows.length > 0 && (
               <div className="bg-white border-2 border-black shadow-[3px_3px_0px_#000]">
-                <div className="px-2.5 py-2 border-b-2 border-black bg-[#0000ff]">
+                <div className="px-2.5 py-2 border-b-2 border-black bg-[#E6007A]">
                   <h3 className="text-[11px] font-extrabold text-white uppercase tracking-wider">
                     Last Outcomes
                   </h3>
@@ -512,13 +512,13 @@ export function PredictionArena({ userAddress }: PredictionArenaProps) {
                       >
                         {row.won ? 'WIN' : 'LOSS'}
                       </span>
-                      <span className="text-gray-700">{row.amount.toFixed(6)} ETH</span>
+                      <span className="text-gray-700">{row.amount.toFixed(6)} PAS</span>
                       <span
                         className={`${
                           row.won ? 'text-[#16a34a]' : 'text-[#dc2626]'
                         } font-extrabold tabular-nums`}
                       >
-                        {row.won ? `+${row.payout.toFixed(6)}` : `-${row.amount.toFixed(6)}`} ETH
+                        {row.won ? `+${row.payout.toFixed(6)}` : `-${row.amount.toFixed(6)}`} PAS
                       </span>
                     </div>
                   ))}

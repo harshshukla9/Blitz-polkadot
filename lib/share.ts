@@ -48,7 +48,7 @@ export function shareProfilePayload(base: string, opts: {
 
 export function shareWinPayload(base: string, opts: { amount: number; multiplier?: number; name?: string | null; img?: string | null }) {
   return {
-    text: `I won ${opts.amount.toFixed(4)} ETH on Blitz! Box trading on Base.`,
+    text: `I won ${opts.amount.toFixed(4)} PAS on Blitz! Box trading on Base.`,
     embeds: [appPageUrl(base)],
   };
 }

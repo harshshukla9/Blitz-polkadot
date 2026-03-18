@@ -30,7 +30,7 @@ export function FarcasterActions() {
               className="bg-white text-black rounded-md p-2 text-sm"
               onClick={() =>
                 actions?.composeCast({
-                  text: 'Check out this Base Farcaster MiniApp Template!',
+                  text: 'Check out Blitz on Polkadot EVM!',
                   embeds: [`${APP_URL}`],
                 })
               }

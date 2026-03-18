@@ -29,7 +29,7 @@ export default function Home() {
     return (
       <SafeAreaContainer insets={context?.client.safeAreaInsets}>
         <div className="h-screen flex items-center justify-center bg-[#ffffff]">
-          <div className="neo-btn bg-[#0000ff] text-white font-extrabold text-sm px-6 py-3 animate-pulse">
+          <div className="neo-btn bg-[#E6007A] text-white font-extrabold text-sm px-6 py-3 animate-pulse">
             LOADING...
           </div>
         </div>

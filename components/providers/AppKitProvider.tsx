@@ -1,7 +1,7 @@
 "use client";
 
 import { createAppKit } from "@reown/appkit/react";
-import { base, type AppKitNetwork } from "@reown/appkit/networks";
+import { defineChain, type AppKitNetwork } from "@reown/appkit/networks";
 import { WagmiProvider } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
@@ -19,13 +19,34 @@ if (!projectId) {
 }
 
 const metadata = {
-  name: "Blitz",
-  description: "Blitz wallet connection",
+  name: "Blitz on Polkadot",
+  description: "Blitz — the fastest trading mini-app on Polkadot EVM",
   url: "https://example.com",
   icons: ["https://avatars.githubusercontent.com/u/179229932"],
 };
 
-const networks: [AppKitNetwork] = [base as AppKitNetwork];
+// Polkadot EVM Testnet (Westend EVM) — not in @reown/appkit/networks yet, define manually
+const polkadotEVMTestnet = defineChain({
+  id: 420420417,
+  caipNetworkId: "eip155:420420417",
+  chainNamespace: "eip155",
+  name: "Polkadot EVM Testnet",
+  nativeCurrency: { decimals: 18, name: "Westend", symbol: "WND" },
+  rpcUrls: {
+    default: {
+      http: [
+        process.env.NEXT_PUBLIC_EVM_RPC_URL ??
+          "https://eth-rpc-testnet.polkadot.io",
+      ],
+    },
+  },
+  blockExplorers: {
+    default: { name: "Blockscout", url: "https://blockscout-testnet.polkadot.io" },
+  },
+  testnet: true,
+}) as unknown as AppKitNetwork;
+
+const networks: [AppKitNetwork] = [polkadotEVMTestnet];
 
 const wagmiAdapter = new WagmiAdapter({
   networks,

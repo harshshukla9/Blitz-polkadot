@@ -46,29 +46,29 @@ function getBaseUrl(): string {
 function generateCastText(type: ShareType, data: ShareData): string {
   switch (type) {
     case 'app':
-      return `Box trading on Base — tap boxes, win ETH. Try Blitz! 🚀
+      return `Box trading on Polkadot EVM — tap boxes, win. Try Blitz!
 
-#BPulse #Base #Farcaster`;
+#Polkadot #Farcaster`;
 
     case 'profile':
-      return `My Blitz stats: ${(data.winRate ?? 0).toFixed(0)}% win rate, ${data.totalTrades ?? 0} trades. Box trading on Base.
+      return `My Blitz stats: ${(data.winRate ?? 0).toFixed(0)}% win rate, ${data.totalTrades ?? 0} trades. Box trading on Polkadot EVM.
 
-#BPulse #Base #Farcaster`;
+#Polkadot #Farcaster`;
 
     case 'win':
-      return `I won ${(data.payout ?? data.amount ?? 0).toFixed(4)} ETH on Blitz! Box trading on Base. 🏆
+      return `I won ${(data.payout ?? data.amount ?? 0).toFixed(4)} on Blitz! Box trading on Polkadot EVM.
 
-#BPulse #Base #Farcaster`;
+#Polkadot #Farcaster`;
 
     case 'loss':
-      return `Took an L on Blitz — back for more. Box trading on Base. 📉
+      return `Took an L on Blitz — back for more. Box trading on Polkadot EVM.
 
-#BPulse #Base #Farcaster`;
+#Polkadot #Farcaster`;
 
     default:
-      return `Box trading on Base. Try Blitz!
+      return `Box trading on Polkadot EVM. Try Blitz!
 
-#BPulse #Base`;
+#Polkadot`;
   }
 }
 
@@ -190,16 +190,16 @@ export function ShareToFarcaster({
         type="button"
         onClick={handleShare}
         disabled={isSharing}
-        className={`p-2 rounded-lg hover:bg-[#0000ff]/10 transition-colors disabled:opacity-50 border-2 border-black ${className}`}
+        className={`p-2 rounded-lg hover:bg-[#E6007A]/10 transition-colors disabled:opacity-50 border-2 border-black ${className}`}
         title="Share to Farcaster"
       >
         {isSharing ? (
-          <svg className={`animate-spin ${iconSizes[size]} text-[#0000ff]`} viewBox="0 0 24 24">
+          <svg className={`animate-spin ${iconSizes[size]} text-[#E6007A]`} viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
           </svg>
         ) : (
-          <FarcasterIcon className={`${iconSizes[size]} text-[#0000ff]`} />
+          <FarcasterIcon className={`${iconSizes[size]} text-[#E6007A]`} />
         )}
       </button>
     );
@@ -211,7 +211,7 @@ export function ShareToFarcaster({
         type="button"
         onClick={handleShare}
         disabled={isSharing}
-        className={`text-[#0000ff] hover:text-[#0000ff]/80 font-bold transition-colors flex items-center disabled:opacity-50 ${sizeClasses[size]} ${className}`}
+        className={`text-[#E6007A] hover:text-[#E6007A]/80 font-bold transition-colors flex items-center disabled:opacity-50 ${sizeClasses[size]} ${className}`}
       >
         <FarcasterIcon className={iconSizes[size]} />
         <span>{isSharing ? 'Sharing...' : 'Share'}</span>
@@ -225,7 +225,7 @@ export function ShareToFarcaster({
         type="button"
         onClick={handleShare}
         disabled={isSharing}
-        className={`flex-1 flex items-center justify-center rounded-none font-bold transition-all border-2 border-black shadow-[3px_3px_0px_#000] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] bg-[#0000ff] hover:bg-[#0000ff]/90 text-white disabled:opacity-70 ${sizeClasses[size]} ${className}`}
+        className={`flex-1 flex items-center justify-center rounded-none font-bold transition-all border-2 border-black shadow-[3px_3px_0px_#000] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] bg-[#E6007A] hover:bg-[#E6007A]/90 text-white disabled:opacity-70 ${sizeClasses[size]} ${className}`}
       >
         {isSharing ? (
           <>
@@ -245,7 +245,7 @@ export function ShareToFarcaster({
       <button
         type="button"
         onClick={handleCopyText}
-        className={`px-3 rounded-none border-2 border-black bg-white hover:bg-gray-100 transition-colors ${showCopied ? 'border-[#0000ff] text-[#0000ff]' : 'text-gray-600'}`}
+        className={`px-3 rounded-none border-2 border-black bg-white hover:bg-gray-100 transition-colors ${showCopied ? 'border-[#E6007A] text-[#E6007A]' : 'text-gray-600'}`}
         title="Copy share text"
       >
         {showCopied ? (
@@ -363,14 +363,14 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
         <div className="bg-white rounded-none border-2 border-black p-4 mb-5">
           <div className="flex items-center gap-3 mb-3">
             {data.pfpUrl && (
-              <img src={data.pfpUrl} alt="" className="w-10 h-10 rounded-full border-2 border-[#0000ff]" />
+              <img src={data.pfpUrl} alt="" className="w-10 h-10 rounded-full border-2 border-[#E6007A]" />
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-[#0000ff] font-bold text-sm">
+              <p className="text-[#E6007A] font-bold text-sm">
                 {type === 'profile' && `${data.winRate?.toFixed(0)}% win · ${data.totalTrades ?? 0} trades`}
-                {type === 'win' && `+${(data.payout ?? data.amount ?? 0).toFixed(4)} ETH`}
-                {type === 'loss' && `-${(data.lossAmount ?? data.amount ?? 0).toFixed(4)} ETH`}
-                {type === 'app' && 'Box trading on Base'}
+                {type === 'win' && `+${(data.payout ?? data.amount ?? 0).toFixed(4)} PAS`}
+                {type === 'loss' && `-${(data.lossAmount ?? data.amount ?? 0).toFixed(4)} PAS`}
+                {type === 'app' && 'Box trading on Polkadot EVM'}
               </p>
             </div>
           </div>
@@ -395,7 +395,7 @@ export function ShareModal({ isOpen, onClose, type, data }: ShareModalProps) {
             type="button"
             onClick={handleShare}
             disabled={isSharing}
-            className="flex-1 bg-[#0000ff] border-2 border-black text-white px-4 py-3 rounded-none font-bold shadow-[3px_3px_0px_#000] flex items-center justify-center gap-2 disabled:opacity-70 active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"
+            className="flex-1 bg-[#E6007A] border-2 border-black text-white px-4 py-3 rounded-none font-bold shadow-[3px_3px_0px_#000] flex items-center justify-center gap-2 disabled:opacity-70 active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"
           >
             {isSharing ? (
               <>
@@ -447,11 +447,11 @@ export function ShareCard({
   return (
     <div className="bg-white rounded-none border-2 border-black p-4 shadow-[4px_4px_0px_#000]">
       <div className="flex items-start gap-3 mb-4">
-        <div className="w-10 h-10 rounded-full bg-[#0000ff] text-white flex items-center justify-center flex-shrink-0 border-2 border-black text-lg">
+        <div className="w-10 h-10 rounded-full bg-[#E6007A] text-white flex items-center justify-center flex-shrink-0 border-2 border-black text-lg">
           {type === 'app' ? '🚀' : type === 'profile' ? '📊' : type === 'win' ? '🏆' : '📉'}
         </div>
         <div className="flex-1">
-          <h4 className="font-bold text-[#0000ff]">{title ?? defaultTitles[type]}</h4>
+          <h4 className="font-bold text-[#E6007A]">{title ?? defaultTitles[type]}</h4>
           <p className="text-sm text-gray-400">{subtitle ?? defaultSubtitles[type]}</p>
         </div>
       </div>

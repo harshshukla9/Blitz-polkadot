@@ -38,7 +38,7 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
             <h2 className="text-lg sm:text-xl font-bold text-black">Add funds to your counter wallet</h2>
             <button
               onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-[#0000ff]/10 transition-colors text-black border border-black"
+              className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-[#E6007A]/10 transition-colors text-black border border-black"
             >
               X
             </button>
@@ -49,8 +49,8 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
               onClick={() => setActiveTab('transfer')}
               className={`flex-1 py-2.5 sm:py-3 px-2 sm:px-4 rounded-md font-semibold text-xs sm:text-sm transition-all border-2 ${
                 activeTab === 'transfer'
-                  ? 'bg-[#0000ff] text-white border-black shadow-[3px_3px_0px_#000]'
-                  : 'bg-white text-[#0000ff] border-black hover:bg-[#0000ff]/10'
+                  ? 'bg-[#E6007A] text-white border-black shadow-[3px_3px_0px_#000]'
+                  : 'bg-white text-[#E6007A] border-black hover:bg-[#E6007A]/10'
               }`}
             >
               Transfer
@@ -59,8 +59,8 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
               onClick={() => setActiveTab('receive')}
               className={`flex-1 py-2.5 sm:py-3 px-2 sm:px-4 rounded-md font-semibold text-xs sm:text-sm transition-all border-2 ${
                 activeTab === 'receive'
-                  ? 'bg-[#0000ff] text-white border-black shadow-[3px_3px_0px_#000]'
-                  : 'bg-white text-[#0000ff] border-black hover:bg-[#0000ff]/10'
+                  ? 'bg-[#E6007A] text-white border-black shadow-[3px_3px_0px_#000]'
+                  : 'bg-white text-[#E6007A] border-black hover:bg-[#E6007A]/10'
               }`}
             >
               Receive
@@ -71,7 +71,7 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
             {activeTab === 'transfer' ? (
               <div className="space-y-3">
                 <p className="text-sm text-gray-700">
-                  Send ETH from your external wallet to this address on <span className="text-[#0000ff] font-semibold">Base</span>.
+                  Send from your external wallet to this address on <span className="text-[#E6007A] font-semibold">Polkadot EVM Testnet</span>.
                 </p>
 
                 <div className="bg-[#f8faff] border-2 border-black rounded-md p-4">
@@ -82,23 +82,23 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
                     </code>
                     <button
                       onClick={handleCopy}
-                      className="shrink-0 px-2 py-1 rounded-md bg-[#0000ff] border-2 border-black text-white hover:bg-[#0000ff]/80 transition-colors"
+                      className="shrink-0 px-2 py-1 rounded-md bg-[#E6007A] border-2 border-black text-white hover:bg-[#E6007A]/80 transition-colors"
                       title="Copy address"
                     >
                       {copied ? 'Copied' : 'Copy'}
                     </button>
                   </div>
                 </div>
-                <div className="bg-[#0000ff]/10 border-2 border-black rounded-md p-3">
+                <div className="bg-[#E6007A]/10 border-2 border-black rounded-md p-3">
                   <p className="text-xs text-black">
-                    Only send on <strong>Base</strong>. Sending from another network can result in lost funds.
+                    Only send on <strong>Polkadot EVM Testnet</strong>. Sending from another network can result in lost funds.
                   </p>
                 </div>
               </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-gray-700">
-                  Scan this QR code to send ETH on <span className="text-[#0000ff] font-semibold">Base</span>.
+                  Scan this QR code to send on <span className="text-[#E6007A] font-semibold">Polkadot EVM Testnet</span>.
                 </p>
 
                 <div className="bg-white border-2 border-black rounded-md p-4 sm:p-6 flex items-center justify-center">
@@ -112,15 +112,15 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
                     </code>
                     <button
                       onClick={handleCopy}
-                      className="shrink-0 px-2 py-1 rounded-md bg-[#0000ff] border-2 border-black text-white hover:bg-[#0000ff]/80 transition-colors"
+                      className="shrink-0 px-2 py-1 rounded-md bg-[#E6007A] border-2 border-black text-white hover:bg-[#E6007A]/80 transition-colors"
                     >
                       {copied ? 'Done' : 'Copy'}
                     </button>
                   </div>
                 </div>
-                <div className="bg-[#0000ff]/10 border-2 border-black rounded-md p-3">
+                <div className="bg-[#E6007A]/10 border-2 border-black rounded-md p-3">
                   <p className="text-xs text-black">
-                    Confirm network is <strong>Base</strong> before transferring.
+                    Confirm network is <strong>Polkadot EVM Testnet</strong> before transferring.
                   </p>
                 </div>
               </div>
@@ -129,7 +129,7 @@ export function AddFundsModal({ isOpen, onClose, walletAddress }: AddFundsModalP
 
           <div className="mt-6 pt-4 border-t border-black/20">
             <p className="text-xs text-gray-600 text-center">
-              Protected by <span className="text-[#0000ff] font-semibold">Reown</span>
+              Protected by <span className="text-[#E6007A] font-semibold">Reown</span>
             </p>
           </div>
         </div>
