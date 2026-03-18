@@ -1,6 +1,6 @@
 # BlinkMarkets
 
-**BlinkMarkets** is a fast, on-chain **price prediction / “box trading”** game built as a **Farcaster Mini App**. Users connect a wallet, deposit **PAS** (Pokabot test token), tap a future price box, and the game settles shortly after with transparent on-chain deposits/withdrawals and a server-signed withdrawal flow.
+**BlinkMarkets** is a fast, on-chain **price prediction / “box trading”** game built as a **Farcaster Mini App**. Users connect a wallet, deposit **PAS** (Pokadot test token), tap a future price box, and the game settles shortly after with transparent on-chain deposits/withdrawals and a server-signed withdrawal flow.
 
 This repo is a production Next.js app (App Router) with:
 - A real-time chart UI with clickable “boxes”
